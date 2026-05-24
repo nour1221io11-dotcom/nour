@@ -1,0 +1,1219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1a1a1a">
+<title>FurniSync</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.10.0/dist/tabler-icons.min.css">
+<style>
+/* ── reset ── */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0; padding: 0;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+}
+html {
+  height: 100%;
+  -webkit-text-size-adjust: 100%;
+  font-size: 16px;
+}
+body {
+  height: 100%;
+  font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Arial, sans-serif;
+  background: #1a1a1a;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── app shell ── */
+#app {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  display: flex;
+  flex-direction: column;
+  background: #f5f4f2;
+  max-width: 430px;
+  margin: 0 auto;
+  overflow: hidden;
+}
+
+/* ── topbar ── */
+#topbar {
+  flex-shrink: 0;
+  background: #1a1a1a;
+  padding: 0 16px 12px;
+  padding-top: calc(env(safe-area-inset-top, 0px) + 12px);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  z-index: 10;
+}
+#hBack {
+  display: none;
+  color: #fff;
+  font-size: 24px;
+  line-height: 1;
+  padding: 4px 8px 4px 0;
+  cursor: pointer;
+  background: none;
+  border: none;
+  -webkit-appearance: none;
+}
+#hTitle {
+  flex: 1;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+.av {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  background: #7a5c3e;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; color: #fff; font-weight: 600;
+  flex-shrink: 0;
+}
+
+/* ── scroll area ── */
+#scroller {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  background: #f5f4f2;
+  padding-bottom: 16px;
+}
+
+/* ── screens ── */
+.screen { display: none; }
+.screen.active { display: block; }
+
+/* ── bottom nav ── */
+#navbar {
+  flex-shrink: 0;
+  background: #fff;
+  border-top: 1px solid #e2e2e2;
+  display: flex;
+  justify-content: space-around;
+  padding-top: 8px;
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 8px);
+  z-index: 10;
+}
+.nb {
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  padding: 4px 12px;
+  background: none; border: none;
+  cursor: pointer;
+  -webkit-appearance: none;
+  min-width: 56px;
+}
+.nb i { font-size: 22px; color: #9e9e9e; display: block; }
+.nb span { font-size: 10px; color: #9e9e9e; display: block; }
+.nb.on i, .nb.on span { color: #1a1a1a; }
+
+/* ── section label ── */
+.slabel {
+  font-size: 10px; font-weight: 700; color: #9e9e9e;
+  letter-spacing: 0.08em; text-transform: uppercase;
+  padding: 16px 14px 6px;
+  display: block;
+}
+
+/* ── card ── */
+.card {
+  background: #fff;
+  border: 1px solid #e2e2e2;
+  border-radius: 14px;
+  padding: 14px 14px;
+  margin: 0 12px 10px;
+}
+
+/* ── rows inside cards ── */
+.row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 11px 0;
+  border-bottom: 1px solid #e2e2e2;
+}
+.row:last-child { border-bottom: none; padding-bottom: 0; }
+.row:first-child { padding-top: 0; }
+
+/* ── big stat card ── */
+.stat-card {
+  background: #fff; border: 1px solid #e2e2e2;
+  border-radius: 14px; padding: 18px 16px;
+  margin: 12px 12px 10px;
+}
+
+/* ── 2-col grid ── */
+.grid2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 0 12px;
+  margin-bottom: 10px;
+}
+.metric {
+  background: #fff; border: 1px solid #e2e2e2;
+  border-radius: 14px; padding: 14px;
+}
+
+/* ── badges ── */
+.badge {
+  display: inline-block;
+  font-size: 11px; font-weight: 600;
+  padding: 3px 9px; border-radius: 20px;
+  white-space: nowrap;
+}
+.bg { background: #edf4ed; color: #3a6b3a; }
+.ba { background: #fdf5e0; color: #8a6200; }
+.br { background: #f9eded; color: #b94040; }
+.bgr { background: #f0f0f0; color: #6b6b6b; }
+.bd { background: #1a1a1a; color: #fff; }
+.bb { background: #f0e9e1; color: #7a5c3e; }
+
+/* ── buttons ── */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  font-size: 14px; padding: 11px 18px;
+  border-radius: 11px; border: 1px solid #e2e2e2;
+  background: #fff; color: #1a1a1a;
+  cursor: pointer; font-family: inherit; font-weight: 400;
+  -webkit-appearance: none; outline: none;
+  text-decoration: none;
+  transition: opacity 0.1s;
+}
+.btn:active { opacity: 0.7; }
+.btn-p { background: #1a1a1a; border-color: #1a1a1a; color: #fff; }
+.btn-br { background: #7a5c3e; border-color: #7a5c3e; color: #fff; }
+.btn-ok { background: #edf4ed; border-color: #8dc48d; color: #3a6b3a; }
+.btn-no { background: #f9eded; border-color: #d49090; color: #b94040; }
+.btn-full { width: 100%; padding: 13px; }
+.btn-sm { padding: 7px 12px; font-size: 13px; border-radius: 9px; }
+
+/* ── inputs ── */
+.inp {
+  width: 100%; padding: 12px 13px;
+  border-radius: 10px; border: 1px solid #e2e2e2;
+  background: #f5f4f2; font-size: 15px; color: #1a1a1a;
+  font-family: inherit; -webkit-appearance: none; outline: none;
+  display: block;
+}
+.inp:focus { border-color: #7a5c3e; }
+.sinp {
+  width: 82px; padding: 7px 9px;
+  border-radius: 8px; border: 1px solid #e2e2e2;
+  background: #f5f4f2; font-size: 14px; color: #1a1a1a;
+  font-family: inherit; text-align: right;
+  -webkit-appearance: none; outline: none;
+}
+.sinp:focus { border-color: #7a5c3e; }
+
+/* ── qty controls ── */
+.qrow { display: flex; align-items: center; gap: 6px; }
+.qbtn {
+  width: 30px; height: 30px; border-radius: 7px;
+  border: 1px solid #e2e2e2; background: #f5f4f2;
+  font-size: 18px; color: #1a1a1a;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; -webkit-appearance: none; outline: none;
+}
+.qval { font-size: 14px; font-weight: 600; min-width: 22px; text-align: center; color: #1a1a1a; }
+
+/* ── PIN ── */
+.pdot {
+  width: 14px; height: 14px; border-radius: 50%;
+  border: 2px solid #e2e2e2;
+  display: inline-block;
+  transition: background 0.1s, border-color 0.1s;
+}
+.pdot.on { background: #1a1a1a; border-color: #1a1a1a; }
+.nkey {
+  height: 58px; border-radius: 13px;
+  border: 1px solid #e2e2e2; background: #fff;
+  font-size: 20px; color: #1a1a1a;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; font-family: inherit;
+  -webkit-appearance: none; outline: none;
+}
+.nkey:active { background: #f5f4f2; }
+
+/* ── pills ── */
+.pill {
+  padding: 7px 15px; border-radius: 20px; font-size: 13px;
+  border: 1px solid #e2e2e2; color: #6b6b6b;
+  background: transparent; cursor: pointer; font-family: inherit;
+  white-space: nowrap; -webkit-appearance: none; outline: none;
+  flex-shrink: 0;
+}
+.pill.on { background: #1a1a1a; color: #fff; border-color: #1a1a1a; }
+
+/* ── inv tabs ── */
+.itab {
+  flex: 1; padding: 10px 4px; text-align: center; font-size: 14px;
+  cursor: pointer; color: #9e9e9e;
+  border-bottom: 2px solid transparent;
+  background: none; border-left: none; border-right: none; border-top: none;
+  font-family: inherit;
+  -webkit-appearance: none; outline: none;
+}
+.itab.on { color: #1a1a1a; border-bottom-color: #1a1a1a; font-weight: 600; }
+
+/* ── product image ── */
+.pimg {
+  width: 46px; height: 46px; border-radius: 10px;
+  background: #f0e9e1;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 24px; flex-shrink: 0;
+  line-height: 1;
+}
+
+/* ── cat chips ── */
+.chip {
+  display: flex; flex-direction: column; align-items: center; gap: 5px;
+  padding: 10px 8px; border-radius: 12px;
+  border: 1px solid #e2e2e2; background: #fff;
+  cursor: pointer; min-width: 62px;
+  -webkit-appearance: none; outline: none;
+  font-family: inherit;
+}
+.chip.on { background: #1a1a1a; border-color: #1a1a1a; }
+.chip.on .clbl { color: #fff; }
+.cic { font-size: 20px; line-height: 1; display: block; }
+.clbl { font-size: 11px; color: #6b6b6b; text-align: center; display: block; }
+
+/* ── OVERLAY — critical iOS fix ── */
+.overlay {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.55);
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  /* iOS Safari requires these: */
+  -webkit-overflow-scrolling: touch;
+}
+.overlay { visibility: hidden; opacity: 0; }
+.overlay.on { visibility: visible; opacity: 1; }
+
+/* ── sheet ── */
+.sheet {
+  background: #fff;
+  border-radius: 20px 20px 0 0;
+  width: 100%;
+  max-height: 88vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  padding: 0 18px;
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 24px);
+}
+.sheet-in { padding-top: 20px; }
+.handle {
+  width: 38px; height: 4px; border-radius: 2px;
+  background: #e2e2e2; margin: 12px auto 18px;
+}
+.stitle { font-size: 17px; font-weight: 600; color: #1a1a1a; margin-bottom: 4px; }
+.ssub { font-size: 13px; color: #6b6b6b; margin-bottom: 16px; }
+
+/* ── chart ── */
+.bar { border-radius: 3px 3px 0 0; width: 100%; }
+
+/* ── toast ── */
+#toast {
+  position: fixed;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 80px);
+  left: 50%; transform: translateX(-50%);
+  background: #2d2d2d; color: #fff;
+  padding: 11px 20px; border-radius: 11px;
+  font-size: 13px; white-space: nowrap;
+  z-index: 2000;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.25s;
+}
+#toast.on { opacity: 1; }
+
+/* ── page header ── */
+.ph {
+  padding: 16px 14px 4px;
+  display: flex; align-items: flex-start; justify-content: space-between;
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- TOP BAR -->
+  <div id="topbar">
+    <button id="hBack" onclick="goBack()"><i class="ti ti-arrow-left"></i></button>
+    <span id="hTitle">🪑 FurniSync</span>
+    <div class="av">MG</div>
+  </div>
+
+  <!-- CONTENT SCROLLER -->
+  <div id="scroller">
+
+    <!-- ════ DASHBOARD ════ -->
+    <div class="screen active" id="s-dash">
+
+      <div class="ph">
+        <div>
+          <div style="font-size:19px;font-weight:600;color:#1a1a1a">Good morning, Mirzo</div>
+          <div style="font-size:13px;color:#6b6b6b;margin-top:3px" id="dashDate"></div>
+        </div>
+        <div style="font-size:13px;color:#7a5c3e;display:flex;align-items:center;gap:4px;margin-top:4px">
+          <i class="ti ti-radio" style="font-size:13px"></i> Live
+        </div>
+      </div>
+
+      <div class="stat-card">
+        <div style="font-size:10px;color:#9e9e9e;letter-spacing:.07em;text-transform:uppercase;margin-bottom:3px">Total sales this month</div>
+        <div style="font-size:20px;font-weight:600;color:#6b6b6b" id="d-ts">$124,800</div>
+        <div style="height:1px;background:#e2e2e2;margin:13px 0"></div>
+        <div style="font-size:10px;color:#9e9e9e;letter-spacing:.07em;text-transform:uppercase;margin-bottom:3px">Total revenue this month</div>
+        <div style="font-size:30px;font-weight:600;color:#1a1a1a" id="d-rev">$118,340</div>
+        <div style="font-size:12px;color:#3a6b3a;margin-top:7px;display:flex;align-items:center;gap:4px">
+          <i class="ti ti-trending-up" style="font-size:13px"></i> +12% vs last month
+        </div>
+      </div>
+
+      <div class="grid2">
+        <div class="metric">
+          <div style="font-size:10px;color:#9e9e9e;text-transform:uppercase;letter-spacing:.06em;margin-bottom:7px">Units sold</div>
+          <div style="font-size:26px;font-weight:600;color:#1a1a1a" id="d-units">284</div>
+          <div style="font-size:11px;color:#3a6b3a;margin-top:6px;display:flex;align-items:center;gap:3px">
+            <i class="ti ti-trending-up" style="font-size:12px"></i> +18 this week
+          </div>
+        </div>
+        <div class="metric">
+          <div style="font-size:10px;color:#9e9e9e;text-transform:uppercase;letter-spacing:.06em;margin-bottom:7px">Pending transfers</div>
+          <div style="font-size:26px;font-weight:600;color:#1a1a1a" id="d-pend">5</div>
+          <div style="font-size:11px;color:#8a6200;margin-top:6px;display:flex;align-items:center;gap:3px">
+            <i class="ti ti-clock" style="font-size:12px"></i> Awaiting
+          </div>
+        </div>
+      </div>
+
+      <span class="slabel">🏆 Top 3 products — this month</span>
+      <div class="card">
+        <div class="row">
+          <div style="display:flex;align-items:center;gap:11px">
+            <div style="width:24px;height:24px;border-radius:50%;background:#f0e9e1;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#7a5c3e;flex-shrink:0">1</div>
+            <div>
+              <div style="font-size:14px;font-weight:600;color:#1a1a1a">Sofa Valencia</div>
+              <div style="font-size:12px;color:#6b6b6b">68 units</div>
+            </div>
+          </div>
+          <span class="badge bb">$41,200</span>
+        </div>
+        <div class="row">
+          <div style="display:flex;align-items:center;gap:11px">
+            <div style="width:24px;height:24px;border-radius:50%;background:#f0f0f0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#6b6b6b;flex-shrink:0">2</div>
+            <div>
+              <div style="font-size:14px;font-weight:600;color:#1a1a1a">Chair Torino</div>
+              <div style="font-size:12px;color:#6b6b6b">54 units</div>
+            </div>
+          </div>
+          <span class="badge bgr">$18,900</span>
+        </div>
+        <div class="row">
+          <div style="display:flex;align-items:center;gap:11px">
+            <div style="width:24px;height:24px;border-radius:50%;background:#f0f0f0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#6b6b6b;flex-shrink:0">3</div>
+            <div>
+              <div style="font-size:14px;font-weight:600;color:#1a1a1a">Bed Frame Nordic</div>
+              <div style="font-size:12px;color:#6b6b6b">41 units</div>
+            </div>
+          </div>
+          <span class="badge bgr">$24,600</span>
+        </div>
+      </div>
+
+      <span class="slabel">📊 Weekly sales</span>
+      <div class="card">
+        <div style="display:flex;align-items:flex-end;gap:5px;height:76px" id="chart"></div>
+        <div style="display:flex;gap:5px;margin-top:6px" id="chartL"></div>
+      </div>
+
+      <span class="slabel">🔔 Alerts</span>
+      <div class="card">
+        <div class="row">
+          <div style="display:flex;align-items:flex-start;gap:9px;flex:1">
+            <div style="width:7px;height:7px;border-radius:50%;background:#b94040;margin-top:4px;flex-shrink:0"></div>
+            <span style="font-size:13px;color:#1a1a1a;line-height:1.4">Sofa Valencia — store below minimum (2 left)</span>
+          </div>
+          <span style="font-size:11px;color:#9e9e9e;margin-left:8px;flex-shrink:0">09:14</span>
+        </div>
+        <div class="row">
+          <div style="display:flex;align-items:flex-start;gap:9px;flex:1">
+            <div style="width:7px;height:7px;border-radius:50%;background:#8a6200;margin-top:4px;flex-shrink:0"></div>
+            <span style="font-size:13px;color:#1a1a1a;line-height:1.4">Transfer #T-041 awaiting approval</span>
+          </div>
+          <span style="font-size:11px;color:#9e9e9e;margin-left:8px;flex-shrink:0">08:52</span>
+        </div>
+      </div>
+
+    </div><!-- /dash -->
+
+    <!-- ════ INVENTORY ════ -->
+    <div class="screen" id="s-inv">
+      <div style="padding:14px 14px 10px">
+        <div style="display:flex;border-bottom:2px solid #e2e2e2;margin-bottom:14px">
+          <button class="itab on" id="itab-all" onclick="setITab('all')">All</button>
+          <button class="itab" id="itab-store" onclick="setITab('store')">🏪 Store</button>
+          <button class="itab" id="itab-wh" onclick="setITab('wh')">🏭 Warehouse</button>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap" id="catChips"></div>
+      </div>
+      <div id="invBody"></div>
+    </div>
+
+    <!-- ════ TRANSFERS ════ -->
+    <div class="screen" id="s-tf">
+      <div class="ph" style="padding-bottom:10px">
+        <div>
+          <div style="font-size:18px;font-weight:600;color:#1a1a1a">Transfers</div>
+          <div style="font-size:13px;color:#6b6b6b;margin-top:2px">Warehouse → Store</div>
+        </div>
+        <button class="btn btn-p btn-sm" onclick="openPin('tf')">
+          <i class="ti ti-plus" style="font-size:14px"></i> New
+        </button>
+      </div>
+      <div style="display:flex;gap:8px;padding:0 14px 12px;overflow-x:auto;-webkit-overflow-scrolling:touch">
+        <button class="pill on" id="tp-all" onclick="setTFM(this,'all')">All</button>
+        <button class="pill" id="tp-day" onclick="setTFM(this,'day')">Daily</button>
+        <button class="pill" id="tp-mon" onclick="setTFM(this,'mon')">Monthly</button>
+        <button class="pill" id="tp-yr" onclick="setTFM(this,'yr')">Yearly</button>
+      </div>
+      <div id="tf-dp" style="padding:0 14px 10px;display:none">
+        <input type="date" class="inp" id="tfDate" onchange="renderTF()">
+      </div>
+      <div id="tf-mp" style="padding:0 14px 10px;display:none">
+        <input type="month" class="inp" id="tfMon" onchange="renderTF()">
+      </div>
+      <div id="tf-yp" style="padding:0 14px 10px;display:none">
+        <select class="inp" id="tfYr" onchange="renderTF()">
+          <option>2024</option><option selected>2025</option>
+        </select>
+      </div>
+      <span class="slabel">⏳ Pending approval</span>
+      <div class="card" id="tf-pend"></div>
+      <span class="slabel">🚚 In transit</span>
+      <div class="card" id="tf-tran"></div>
+      <span class="slabel">✅ Completed</span>
+      <div class="card" id="tf-done"></div>
+      <span class="slabel">❌ Declined</span>
+      <div class="card" id="tf-decl"></div>
+    </div>
+
+    <!-- ════ SALES ════ -->
+    <div class="screen" id="s-sales">
+      <div class="ph" style="padding-bottom:4px">
+        <div>
+          <div style="font-size:18px;font-weight:600;color:#1a1a1a">New Sale</div>
+          <div style="font-size:13px;color:#6b6b6b;margin-top:2px">Select items · enter sold price</div>
+        </div>
+      </div>
+      <span class="slabel">🛒 Cart</span>
+      <div class="card" id="cartEl">
+        <div style="font-size:14px;color:#9e9e9e;text-align:center;padding:10px 0">No items yet — tap Add Item</div>
+      </div>
+      <div style="padding:0 12px;margin-bottom:10px">
+        <button class="btn btn-full" style="border-style:dashed" onclick="openAddItem()">
+          <i class="ti ti-plus" style="font-size:15px"></i> Add item
+        </button>
+      </div>
+      <div id="totalWrap" style="display:none;padding:0 12px;margin-bottom:10px">
+        <div class="card" style="margin:0" id="totalCard"></div>
+      </div>
+      <div style="padding:0 12px;margin-bottom:24px">
+        <button class="btn btn-full btn-p" onclick="submitSale()">
+          <i class="ti ti-receipt" style="font-size:15px"></i> Complete Sale
+        </button>
+      </div>
+    </div>
+
+  </div><!-- /scroller -->
+
+  <!-- BOTTOM NAV -->
+  <div id="navbar">
+    <button class="nb on" id="nb-dash" onclick="go('dash','🪑 FurniSync')">
+      <i class="ti ti-layout-dashboard"></i><span>Home</span>
+    </button>
+    <button class="nb" id="nb-inv" onclick="go('inv','📦 Inventory')">
+      <i class="ti ti-package"></i><span>Inventory</span>
+    </button>
+    <button class="nb" id="nb-tf" onclick="go('tf','🚚 Transfers')">
+      <i class="ti ti-arrows-exchange"></i><span>Transfers</span>
+    </button>
+    <button class="nb" id="nb-sales" onclick="openPin('sales')">
+      <i class="ti ti-receipt"></i><span>Sales</span>
+    </button>
+  </div>
+
+</div><!-- /app -->
+
+<!-- ════════════ OVERLAYS ════════════ -->
+<!-- All overlays use position:fixed so they work on iOS -->
+
+<!-- PIN -->
+<div class="overlay" id="ov-pin">
+  <div class="sheet" onclick="event.stopPropagation()">
+    <div class="handle"></div>
+    <div class="sheet-in">
+      <div class="stitle" id="pinT">Enter PIN</div>
+      <div class="ssub" id="pinS">4-digit PIN to continue</div>
+      <div style="display:flex;gap:16px;justify-content:center;margin:20px 0 8px">
+        <span class="pdot" id="pd0"></span>
+        <span class="pdot" id="pd1"></span>
+        <span class="pdot" id="pd2"></span>
+        <span class="pdot" id="pd3"></span>
+      </div>
+      <div style="font-size:13px;color:#b94040;text-align:center;min-height:20px;margin-bottom:12px" id="pinErr"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:8px">
+        <button class="nkey" onclick="pk('1')">1</button>
+        <button class="nkey" onclick="pk('2')">2</button>
+        <button class="nkey" onclick="pk('3')">3</button>
+        <button class="nkey" onclick="pk('4')">4</button>
+        <button class="nkey" onclick="pk('5')">5</button>
+        <button class="nkey" onclick="pk('6')">6</button>
+        <button class="nkey" onclick="pk('7')">7</button>
+        <button class="nkey" onclick="pk('8')">8</button>
+        <button class="nkey" onclick="pk('9')">9</button>
+        <button class="nkey" style="font-size:13px;color:#6b6b6b" onclick="closeOv('ov-pin')">Cancel</button>
+        <button class="nkey" onclick="pk('0')">0</button>
+        <button class="nkey" onclick="pkDel()"><i class="ti ti-backspace" style="font-size:20px;color:#6b6b6b"></i></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- INV DETAIL -->
+<div class="overlay" id="ov-inv">
+  <div class="sheet" onclick="event.stopPropagation()">
+    <div class="handle"></div>
+    <div class="sheet-in">
+      <div style="display:flex;align-items:center;gap:14px;margin-bottom:18px">
+        <div class="pimg" id="idImg" style="width:54px;height:54px;font-size:28px"></div>
+        <div>
+          <div style="font-size:16px;font-weight:600;color:#1a1a1a" id="idName"></div>
+          <div style="font-size:13px;color:#6b6b6b;margin-top:3px" id="idMeta"></div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px">
+        <div style="background:#f5f4f2;border-radius:13px;padding:18px;text-align:center">
+          <div style="font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:#9e9e9e;margin-bottom:8px">🏭 Warehouse</div>
+          <div style="font-size:32px;font-weight:600" id="idWH"></div>
+          <div style="font-size:12px;color:#6b6b6b;margin-top:3px">units</div>
+        </div>
+        <div style="background:#f5f4f2;border-radius:13px;padding:18px;text-align:center">
+          <div style="font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:#9e9e9e;margin-bottom:8px">🏪 Store</div>
+          <div style="font-size:32px;font-weight:600" id="idSt"></div>
+          <div style="font-size:12px;color:#6b6b6b;margin-top:3px">units</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-full" onclick="closeOv('ov-inv')">Close</button>
+        <button class="btn btn-full btn-br" onclick="closeOv('ov-inv');openPin('tf')">
+          <i class="ti ti-arrows-exchange" style="font-size:14px"></i> Transfer
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CAT DETAIL -->
+<div class="overlay" id="ov-cat">
+  <div class="sheet" onclick="event.stopPropagation()">
+    <div class="handle"></div>
+    <div class="sheet-in">
+      <div class="stitle" id="catT"></div>
+      <div class="ssub" id="catS"></div>
+      <div id="catBody" style="margin-bottom:16px"></div>
+      <button class="btn btn-full" onclick="closeOv('ov-cat')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- NEW TRANSFER -->
+<div class="overlay" id="ov-tf">
+  <div class="sheet" onclick="event.stopPropagation()">
+    <div class="handle"></div>
+    <div class="sheet-in">
+      <div class="stitle">New Transfer</div>
+      <div class="ssub">🏭 Warehouse → 🏪 Store</div>
+      <input class="inp" style="margin-bottom:12px" placeholder="🔍 Search product…" id="tfSearch" oninput="filterTFP(this.value)">
+      <div id="tfPList" style="max-height:230px;overflow-y:auto;-webkit-overflow-scrolling:touch;margin-bottom:14px"></div>
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-full" onclick="closeOv('ov-tf')">Cancel</button>
+        <button class="btn btn-full btn-p" onclick="submitTF()">
+          <i class="ti ti-check" style="font-size:14px"></i> Submit
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ADD ITEM -->
+<div class="overlay" id="ov-add">
+  <div class="sheet" onclick="event.stopPropagation()">
+    <div class="handle"></div>
+    <div class="sheet-in">
+      <div class="stitle">Add item to sale</div>
+      <div class="ssub">Items available in store stock</div>
+      <input class="inp" style="margin-bottom:12px" placeholder="🔍 Search product…" id="spSearch" oninput="filterSP(this.value)">
+      <div id="spList" style="max-height:290px;overflow-y:auto;-webkit-overflow-scrolling:touch;margin-bottom:14px"></div>
+      <button class="btn btn-full btn-p" onclick="closeOv('ov-add')">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- SALE CONFIRM -->
+<div class="overlay" id="ov-conf">
+  <div class="sheet" onclick="event.stopPropagation()">
+    <div class="handle"></div>
+    <div class="sheet-in" style="text-align:center">
+      <div style="font-size:38px;margin-bottom:12px">🧾</div>
+      <div class="stitle" style="margin-bottom:6px">Confirm sale?</div>
+      <div style="font-size:14px;color:#6b6b6b;margin-bottom:8px;line-height:1.6" id="confD"></div>
+      <div style="font-size:26px;font-weight:600;color:#1a1a1a;margin-bottom:22px" id="confT"></div>
+      <div style="display:flex;gap:10px">
+        <button class="btn btn-full btn-no" onclick="finalize(false)">
+          <i class="ti ti-x" style="font-size:14px"></i> Cancel
+        </button>
+        <button class="btn btn-full btn-ok" onclick="finalize(true)">
+          <i class="ti ti-check" style="font-size:14px"></i> Approve
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script>
+(function () {
+'use strict';
+
+/* ── data ── */
+var PIN = '1234';
+var pinBuf = '';
+var pinFor = '';
+
+var DB = [
+  {id:1,name:'Sofa Valencia 3-seater',cat:'Sofas',em:'🛋️',price:620,wh:24,st:4},
+  {id:2,name:'Sofa Roma 2-seater',cat:'Sofas',em:'🛋️',price:480,wh:12,st:6},
+  {id:3,name:'Chair Torino',cat:'Chairs',em:'🪑',price:350,wh:51,st:12},
+  {id:4,name:'Armchair Venezia',cat:'Chairs',em:'🪑',price:410,wh:18,st:6},
+  {id:5,name:'Bed Frame Nordic',cat:'Beds',em:'🛏️',price:780,wh:9,st:3},
+  {id:6,name:'Bed Frame Oslo',cat:'Beds',em:'🛏️',price:650,wh:7,st:2},
+  {id:7,name:'Dining Table Oslo',cat:'Tables',em:'🪵',price:540,wh:16,st:0},
+  {id:8,name:'Coffee Table Rimini',cat:'Tables',em:'🪵',price:210,wh:14,st:5},
+  {id:9,name:'Bookshelf Modena',cat:'Storage',em:'📚',price:290,wh:22,st:7},
+  {id:10,name:'Wardrobe Milano',cat:'Storage',em:'🗄️',price:940,wh:8,st:2}
+];
+
+var CATS = [
+  {n:'All',e:'🪑'},{n:'Sofas',e:'🛋️'},{n:'Chairs',e:'🪑'},
+  {n:'Beds',e:'🛏️'},{n:'Tables',e:'🪵'},{n:'Storage',e:'📚'}
+];
+
+var iTab = 'all', iCat = 'All';
+var tfMode = 'all', tfQtys = {};
+var cart = [];
+
+var tfList = [
+  {id:'T-041',name:'Sofa Valencia 3-seater',qty:4,st:'pend',date:'2025-05-25',by:'Warehouse Team',t:'08:52'},
+  {id:'T-042',name:'Dining Table Oslo',qty:2,st:'pend',date:'2025-05-25',by:'Store Manager',t:'07:30'},
+  {id:'T-043',name:'Chair Torino',qty:10,st:'pend',date:'2025-05-25',by:'Auto-system',t:'06:15'},
+  {id:'T-039',name:'Bed Frame Nordic',qty:3,st:'tran',date:'2025-05-25',by:'Manager',t:'08:10'},
+  {id:'T-040',name:'Bookshelf Modena',qty:6,st:'tran',date:'2025-05-25',by:'Manager',t:'07:55'},
+  {id:'T-038',name:'Armchair Venezia',qty:2,st:'done',date:'2025-05-24',by:'Manager',t:'06:40'},
+  {id:'T-037',name:'Coffee Table Rimini',qty:4,st:'done',date:'2025-05-20',by:'Manager',t:'11:20'},
+  {id:'T-036',name:'Wardrobe Milano',qty:1,st:'decl',date:'2025-05-18',by:'Manager',t:'09:00'}
+];
+
+/* ── clock ── */
+function tick() {
+  var n = new Date();
+  var days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  var mos = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var el = document.getElementById('dashDate');
+  if (el) el.textContent = days[n.getDay()] + ', ' + n.getDate() + ' ' + mos[n.getMonth()] + ' · Live';
+}
+tick();
+setInterval(tick, 60000);
+
+/* ── navigation ── */
+function go(id, title) {
+  var screens = document.querySelectorAll('.screen');
+  for (var i = 0; i < screens.length; i++) screens[i].classList.remove('active');
+  document.getElementById('s-' + id).classList.add('active');
+
+  var nbs = document.querySelectorAll('.nb');
+  for (var j = 0; j < nbs.length; j++) nbs[j].classList.remove('on');
+  var nb = document.getElementById('nb-' + id);
+  if (nb) nb.classList.add('on');
+
+  document.getElementById('hTitle').textContent = title;
+  document.getElementById('hBack').style.display = (id === 'dash') ? 'none' : 'block';
+  document.getElementById('scroller').scrollTop = 0;
+
+  if (id === 'inv') { renderCats(); renderInv(); }
+  if (id === 'tf') renderTF();
+  if (id === 'sales') renderCart();
+}
+window.go = go;
+
+function goBack() { go('dash', '🪑 FurniSync'); }
+window.goBack = goBack;
+
+/* ── overlays ── */
+function openOv(id) {
+  var el = document.getElementById(id);
+  el.classList.add('on');
+  document.body.style.overflow = 'hidden';
+}
+function closeOv(id) {
+  var el = document.getElementById(id);
+  el.classList.remove('on');
+  document.body.style.overflow = '';
+}
+window.closeOv = closeOv;
+
+/* close overlay when tapping the dark background */
+var overlays = document.querySelectorAll('.overlay');
+for (var oi = 0; oi < overlays.length; oi++) {
+  (function(el) {
+    el.addEventListener('click', function(e) {
+      if (e.target === el) closeOv(el.id);
+    });
+  })(overlays[oi]);
+}
+
+/* ── PIN ── */
+function openPin(target) {
+  pinFor = target; pinBuf = ''; updDots();
+  document.getElementById('pinErr').textContent = '';
+  var ts = {tf:'Authorize Transfer', sales:'Sales — Staff Login'};
+  var ss = {tf:'Enter PIN to create transfer', sales:'Enter your 4-digit PIN'};
+  document.getElementById('pinT').textContent = ts[target] || 'Enter PIN';
+  document.getElementById('pinS').textContent = ss[target] || '4-digit PIN to continue';
+  openOv('ov-pin');
+}
+window.openPin = openPin;
+
+function pk(k) {
+  if (pinBuf.length >= 4) return;
+  pinBuf += k; updDots();
+  if (pinBuf.length === 4) setTimeout(chkPin, 130);
+}
+window.pk = pk;
+
+function pkDel() { pinBuf = pinBuf.slice(0, -1); updDots(); }
+window.pkDel = pkDel;
+
+function updDots() {
+  for (var i = 0; i < 4; i++) {
+    document.getElementById('pd' + i).classList.toggle('on', i < pinBuf.length);
+  }
+}
+
+function chkPin() {
+  if (pinBuf === PIN) {
+    closeOv('ov-pin');
+    if (pinFor === 'tf') openNewTF();
+    else if (pinFor === 'sales') go('sales', '🧾 Sales');
+  } else {
+    document.getElementById('pinErr').textContent = 'Incorrect PIN. Try again.';
+    pinBuf = ''; updDots();
+  }
+}
+
+/* ── INVENTORY ── */
+function setITab(t) {
+  iTab = t;
+  ['all','store','wh'].forEach(function(x) {
+    document.getElementById('itab-' + x).classList.toggle('on', x === t);
+  });
+  renderInv();
+}
+window.setITab = setITab;
+
+function renderCats() {
+  var html = CATS.map(function(c) {
+    return '<button class="chip' + (iCat === c.n ? ' on' : '') + '" onclick="selCat(\'' + c.n + '\')">'
+      + '<span class="cic">' + c.e + '</span>'
+      + '<span class="clbl">' + c.n + '</span>'
+      + '</button>';
+  }).join('');
+  document.getElementById('catChips').innerHTML = html;
+}
+
+function selCat(cat) {
+  iCat = cat;
+  if (cat === 'All') { renderCats(); renderInv(); return; }
+  var items = DB.filter(function(p) { return p.cat === cat; });
+  document.getElementById('catT').textContent = cat;
+  document.getElementById('catS').textContent = items.length + ' products';
+  document.getElementById('catBody').innerHTML = items.map(function(p) {
+    var wc = p.wh === 0 ? '#b94040' : p.wh < 5 ? '#8a6200' : '#1a1a1a';
+    var sc = p.st === 0 ? '#b94040' : p.st < 3 ? '#8a6200' : '#1a1a1a';
+    return '<div style="display:flex;align-items:center;gap:13px;padding:13px 0;border-bottom:1px solid #e2e2e2">'
+      + '<div class="pimg">' + p.em + '</div>'
+      + '<div style="flex:1;min-width:0">'
+      + '<div style="font-size:14px;font-weight:600;color:#1a1a1a">' + p.name + '</div>'
+      + '<div style="font-size:12px;color:#6b6b6b;margin-top:2px">Fixed price: $' + p.price + '</div>'
+      + '<div style="display:flex;gap:14px;margin-top:6px">'
+      + '<span style="font-size:12px;color:#6b6b6b">🏭 <span style="color:' + wc + ';font-weight:600">' + p.wh + '</span> units</span>'
+      + '<span style="font-size:12px;color:#6b6b6b">🏪 <span style="color:' + sc + ';font-weight:600">' + p.st + '</span> units</span>'
+      + '</div></div></div>';
+  }).join('');
+  openOv('ov-cat');
+}
+window.selCat = selCat;
+
+function renderInv() {
+  var list = (iCat === 'All') ? DB : DB.filter(function(p) { return p.cat === iCat; });
+  var showWH = (iTab === 'all' || iTab === 'wh');
+  var showST = (iTab === 'all' || iTab === 'store');
+  var h = '';
+
+  if (showWH) {
+    h += '<span class="slabel">🏭 Warehouse stock</span><div class="card">';
+    h += list.map(function(p) {
+      var c = p.wh === 0 ? '#b94040' : p.wh < 5 ? '#8a6200' : '#1a1a1a';
+      return '<div class="row" style="cursor:pointer" onclick="showInvD(' + p.id + ')">'
+        + '<div style="display:flex;align-items:center;gap:11px">'
+        + '<div class="pimg" style="width:38px;height:38px;font-size:20px">' + p.em + '</div>'
+        + '<div><div style="font-size:14px;font-weight:600;color:#1a1a1a">' + p.name + '</div>'
+        + '<div style="font-size:12px;color:#6b6b6b">' + p.cat + '</div></div>'
+        + '</div>'
+        + '<div style="display:flex;align-items:center;gap:7px">'
+        + '<span style="font-size:16px;font-weight:600;color:' + c + '">' + p.wh + '</span>'
+        + '<i class="ti ti-chevron-right" style="font-size:14px;color:#9e9e9e"></i>'
+        + '</div></div>';
+    }).join('');
+    h += '</div>';
+  }
+
+  if (showST) {
+    h += '<span class="slabel">🏪 Store stock</span><div class="card">';
+    h += list.map(function(p) {
+      var c = p.st === 0 ? '#b94040' : p.st < 3 ? '#8a6200' : '#1a1a1a';
+      return '<div class="row" style="cursor:pointer" onclick="showInvD(' + p.id + ')">'
+        + '<div style="display:flex;align-items:center;gap:11px">'
+        + '<div class="pimg" style="width:38px;height:38px;font-size:20px">' + p.em + '</div>'
+        + '<div><div style="font-size:14px;font-weight:600;color:#1a1a1a">' + p.name + '</div>'
+        + '<div style="font-size:12px;color:#6b6b6b">' + p.cat + '</div></div>'
+        + '</div>'
+        + '<div style="display:flex;align-items:center;gap:7px">'
+        + '<span style="font-size:16px;font-weight:600;color:' + c + '">' + p.st + '</span>'
+        + '<i class="ti ti-chevron-right" style="font-size:14px;color:#9e9e9e"></i>'
+        + '</div></div>';
+    }).join('');
+    h += '</div>';
+  }
+  document.getElementById('invBody').innerHTML = h;
+}
+
+function showInvD(id) {
+  var p = DB.find(function(x) { return x.id === id; });
+  document.getElementById('idImg').textContent = p.em;
+  document.getElementById('idName').textContent = p.name;
+  document.getElementById('idMeta').textContent = p.cat + ' · Fixed price: $' + p.price;
+  var wEl = document.getElementById('idWH');
+  var sEl = document.getElementById('idSt');
+  wEl.textContent = p.wh;
+  sEl.textContent = p.st;
+  wEl.style.color = p.wh === 0 ? '#b94040' : p.wh < 5 ? '#8a6200' : '#1a1a1a';
+  sEl.style.color = p.st === 0 ? '#b94040' : p.st < 3 ? '#8a6200' : '#1a1a1a';
+  openOv('ov-inv');
+}
+window.showInvD = showInvD;
+
+/* ── TRANSFERS ── */
+function openNewTF() {
+  tfQtys = {};
+  document.getElementById('tfSearch').value = '';
+  renderTFP(DB);
+  openOv('ov-tf');
+}
+
+function renderTFP(list) {
+  document.getElementById('tfPList').innerHTML = list.map(function(p) {
+    return '<div style="display:flex;align-items:center;gap:11px;padding:11px 0;border-bottom:1px solid #e2e2e2">'
+      + '<div class="pimg" style="width:40px;height:40px;font-size:22px">' + p.em + '</div>'
+      + '<div style="flex:1;min-width:0">'
+      + '<div style="font-size:14px;font-weight:600;color:#1a1a1a">' + p.name + '</div>'
+      + '<div style="font-size:12px;color:#6b6b6b">Warehouse: ' + p.wh + ' units</div>'
+      + '</div>'
+      + '<div class="qrow">'
+      + '<button class="qbtn" onclick="chTQ(' + p.id + ',-1)">−</button>'
+      + '<span class="qval" id="tq-' + p.id + '">' + (tfQtys[p.id] || 0) + '</span>'
+      + '<button class="qbtn" onclick="chTQ(' + p.id + ',1)">+</button>'
+      + '</div></div>';
+  }).join('');
+}
+
+function filterTFP(q) {
+  renderTFP(DB.filter(function(p) { return p.name.toLowerCase().indexOf(q.toLowerCase()) !== -1; }));
+}
+window.filterTFP = filterTFP;
+
+function chTQ(id, d) {
+  var p = DB.find(function(x) { return x.id === id; });
+  tfQtys[id] = Math.max(0, Math.min((tfQtys[id] || 0) + d, p.wh));
+  var el = document.getElementById('tq-' + id);
+  if (el) el.textContent = tfQtys[id];
+}
+window.chTQ = chTQ;
+
+function submitTF() {
+  var items = Object.keys(tfQtys).filter(function(k) { return tfQtys[k] > 0; });
+  if (!items.length) { showToast('Select at least one product'); return; }
+  items.forEach(function(id) {
+    var qty = tfQtys[id];
+    var p = DB.find(function(x) { return x.id == id; });
+    p.wh -= qty; p.st += qty;
+    var tid = 'T-' + Math.floor(Math.random() * 900 + 100);
+    var now = new Date();
+    tfList.unshift({
+      id: tid, name: p.name, qty: qty, st: 'pend',
+      date: now.toISOString().slice(0, 10), by: 'Manager',
+      t: now.toTimeString().slice(0, 5)
+    });
+  });
+  document.getElementById('d-pend').textContent = tfList.filter(function(x) { return x.st === 'pend'; }).length;
+  closeOv('ov-tf');
+  renderTF();
+  showToast('Transfer submitted ✓');
+}
+window.submitTF = submitTF;
+
+function setTFM(el, mode) {
+  tfMode = mode;
+  var pills = document.querySelectorAll('.pill');
+  for (var i = 0; i < pills.length; i++) pills[i].classList.remove('on');
+  el.classList.add('on');
+  document.getElementById('tf-dp').style.display = mode === 'day' ? 'block' : 'none';
+  document.getElementById('tf-mp').style.display = mode === 'mon' ? 'block' : 'none';
+  document.getElementById('tf-yp').style.display = mode === 'yr' ? 'block' : 'none';
+  renderTF();
+}
+window.setTFM = setTFM;
+
+function filtByDate(list) {
+  var today = new Date().toISOString().slice(0, 10);
+  if (tfMode === 'day') {
+    var d = document.getElementById('tfDate').value || today;
+    return list.filter(function(t) { return t.date === d; });
+  }
+  if (tfMode === 'mon') {
+    var m = document.getElementById('tfMon').value;
+    return m ? list.filter(function(t) { return t.date.indexOf(m) === 0; }) : list;
+  }
+  if (tfMode === 'yr') {
+    var y = document.getElementById('tfYr').value;
+    return list.filter(function(t) { return t.date.indexOf(y) === 0; });
+  }
+  return list;
+}
+
+function renderTF() {
+  var all = filtByDate(tfList);
+  renderTFG('tf-pend', all.filter(function(t) { return t.st === 'pend'; }), 'pend');
+  renderTFG('tf-tran', all.filter(function(t) { return t.st === 'tran'; }), 'tran');
+  renderTFG('tf-done', all.filter(function(t) { return t.st === 'done'; }), 'done');
+  renderTFG('tf-decl', all.filter(function(t) { return t.st === 'decl'; }), 'decl');
+}
+
+function renderTFG(elId, list, type) {
+  var el = document.getElementById(elId);
+  if (!list.length) {
+    el.innerHTML = '<div style="font-size:13px;color:#9e9e9e;padding:10px 0;text-align:center">None</div>';
+    return;
+  }
+  var bCls = {pend:'ba', tran:'bd', done:'bg', decl:'br'};
+  var bTxt = {pend:'Pending', tran:'Transit', done:'Done', decl:'Declined'};
+  el.innerHTML = list.map(function(t) {
+    var nm = t.name.length > 26 ? t.name.slice(0, 26) + '…' : t.name;
+    var actions = type === 'pend'
+      ? '<div style="display:flex;gap:8px;margin-top:10px">'
+        + '<button class="btn btn-sm btn-ok" onclick="approveTF(\'' + t.id + '\')"><i class="ti ti-check" style="font-size:13px"></i> Approve</button>'
+        + '<button class="btn btn-sm btn-no" onclick="declineTF(\'' + t.id + '\')">Decline</button></div>'
+      : '';
+    return '<div style="display:flex;align-items:flex-start;gap:11px;padding:11px 0;border-bottom:1px solid #e2e2e2">'
+      + '<div style="width:38px;height:38px;border-radius:10px;background:#f5f4f2;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:20px">🚚</div>'
+      + '<div style="flex:1;min-width:0">'
+      + '<div style="font-size:13px;font-weight:600;color:#1a1a1a">' + nm + ' ×' + t.qty + '</div>'
+      + '<div style="font-size:12px;color:#6b6b6b;margin-top:2px">' + t.by + ' · ' + t.t + '</div>'
+      + actions + '</div>'
+      + '<span class="badge ' + bCls[type] + '">' + (type === 'pend' ? t.id : bTxt[type]) + '</span>'
+      + '</div>';
+  }).join('');
+}
+
+function approveTF(id) {
+  var t = tfList.find(function(x) { return x.id === id; });
+  if (t) t.st = 'tran';
+  renderTF(); showToast('Transfer approved ✓');
+}
+window.approveTF = approveTF;
+
+function declineTF(id) {
+  var t = tfList.find(function(x) { return x.id === id; });
+  if (t) t.st = 'decl';
+  renderTF(); showToast('Transfer declined');
+}
+window.declineTF = declineTF;
+
+/* ── SALES ── */
+function openAddItem() {
+  document.getElementById('spSearch').value = '';
+  renderSP(DB.filter(function(p) { return p.st > 0; }));
+  openOv('ov-add');
+}
+window.openAddItem = openAddItem;
+
+function filterSP(q) {
+  renderSP(DB.filter(function(p) {
+    return p.st > 0 && p.name.toLowerCase().indexOf(q.toLowerCase()) !== -1;
+  }));
+}
+window.filterSP = filterSP;
+
+function renderSP(list) {
+  document.getElementById('spList').innerHTML = list.map(function(p) {
+    var inC = cart.some(function(c) { return c.id === p.id; });
+    return '<div style="display:flex;align-items:center;gap:11px;padding:11px 0;border-bottom:1px solid #e2e2e2">'
+      + '<div class="pimg" style="width:42px;height:42px;font-size:24px">' + p.em + '</div>'
+      + '<div style="flex:1;min-width:0">'
+      + '<div style="font-size:14px;font-weight:600;color:#1a1a1a">' + p.name + '</div>'
+      + '<div style="font-size:12px;color:#6b6b6b">Fixed: $' + p.price + ' · In store: ' + p.st + '</div>'
+      + '</div>'
+      + '<button class="btn btn-sm' + (inC ? ' btn-ok' : '') + '" onclick="toggleCart(' + p.id + ')">'
+      + (inC ? '✓ Added' : 'Add') + '</button>'
+      + '</div>';
+  }).join('');
+}
+
+function toggleCart(id) {
+  var p = DB.find(function(x) { return x.id === id; });
+  var idx = cart.findIndex(function(c) { return c.id === id; });
+  if (idx > -1) cart.splice(idx, 1);
+  else cart.push({id:p.id,name:p.name,em:p.em,price:p.price,qty:1,sold:p.price});
+  filterSP(document.getElementById('spSearch').value);
+  renderCart();
+}
+window.toggleCart = toggleCart;
+
+function renderCart() {
+  var el = document.getElementById('cartEl');
+  if (!cart.length) {
+    el.innerHTML = '<div style="font-size:14px;color:#9e9e9e;text-align:center;padding:10px 0">No items yet — tap Add Item</div>';
+    document.getElementById('totalWrap').style.display = 'none';
+    return;
+  }
+  el.innerHTML = cart.map(function(c, i) {
+    return '<div style="display:flex;align-items:center;gap:9px;padding:11px 0;border-bottom:1px solid #e2e2e2">'
+      + '<div style="font-size:24px;flex-shrink:0">' + c.em + '</div>'
+      + '<div style="flex:1;min-width:0">'
+      + '<div style="font-size:13px;font-weight:600;color:#1a1a1a;line-height:1.3">' + c.name + '</div>'
+      + '<div style="font-size:12px;color:#6b6b6b">Fixed: $' + c.price + '</div>'
+      + '</div>'
+      + '<div class="qrow" style="margin-right:7px">'
+      + '<button class="qbtn" onclick="chCQ(' + i + ',-1)">−</button>'
+      + '<span class="qval">' + c.qty + '</span>'
+      + '<button class="qbtn" onclick="chCQ(' + i + ',1)">+</button>'
+      + '</div>'
+      + '<div>'
+      + '<div style="font-size:10px;color:#6b6b6b;text-align:right;margin-bottom:3px">Sold $</div>'
+      + '<input class="sinp" type="number" value="' + c.sold + '" min="0" onchange="setSold(' + i + ',this.value)">'
+      + '</div></div>';
+  }).join('');
+  var total = cart.reduce(function(s, c) { return s + c.sold * c.qty; }, 0);
+  document.getElementById('totalWrap').style.display = 'block';
+  document.getElementById('totalCard').innerHTML =
+    '<div style="display:flex;align-items:center;justify-content:space-between">'
+    + '<span style="font-size:13px;color:#6b6b6b">' + cart.reduce(function(s,c){return s+c.qty;},0) + ' items</span>'
+    + '<span style="font-size:22px;font-weight:600;color:#1a1a1a">$' + Math.round(total).toLocaleString() + '</span>'
+    + '</div>';
+}
+
+function chCQ(i, d) {
+  var p = DB.find(function(x) { return x.id === cart[i].id; });
+  cart[i].qty = Math.max(1, Math.min(cart[i].qty + d, p.st));
+  renderCart();
+}
+window.chCQ = chCQ;
+
+function setSold(i, v) { cart[i].sold = parseFloat(v) || 0; renderCart(); }
+window.setSold = setSold;
+
+function submitSale() {
+  if (!cart.length) { showToast('Add items first'); return; }
+  var total = cart.reduce(function(s,c){return s+c.sold*c.qty;},0);
+  var detail = cart.map(function(c){return c.em+' '+c.name+' ×'+c.qty;}).join(', ');
+  document.getElementById('confD').textContent = detail.length > 80 ? detail.slice(0,80)+'…' : detail;
+  document.getElementById('confT').textContent = '$' + Math.round(total).toLocaleString();
+  openOv('ov-conf');
+}
+window.submitSale = submitSale;
+
+function finalize(ok) {
+  closeOv('ov-conf');
+  if (ok) {
+    var total = cart.reduce(function(s,c){return s+c.sold*c.qty;},0);
+    var units = cart.reduce(function(s,c){return s+c.qty;},0);
+    cart.forEach(function(c) {
+      var p = DB.find(function(x){return x.id===c.id;});
+      p.st = Math.max(0, p.st - c.qty);
+    });
+    var ts = parseInt((document.getElementById('d-ts').textContent||'').replace(/[^0-9]/g,'')) || 124800;
+    var rv = parseInt((document.getElementById('d-rev').textContent||'').replace(/[^0-9]/g,'')) || 118340;
+    document.getElementById('d-ts').textContent = '$' + (ts + Math.round(total)).toLocaleString();
+    document.getElementById('d-rev').textContent = '$' + (rv + Math.round(total)).toLocaleString();
+    document.getElementById('d-units').textContent = (parseInt(document.getElementById('d-units').textContent) || 284) + units;
+    cart = []; renderCart();
+    showToast('Sale approved — stock updated ✓');
+  } else {
+    showToast('Sale cancelled');
+  }
+}
+window.finalize = finalize;
+
+/* ── toast ── */
+var toastTimer = null;
+function showToast(msg) {
+  var t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('on');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(function() { t.classList.remove('on'); }, 2400);
+}
+
+/* ── chart ── */
+var days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+var vals = [11200,14800,9600,16400,13200,18420,7800];
+var mx = Math.max.apply(null, vals);
+document.getElementById('chart').innerHTML = days.map(function(d,i) {
+  return '<div style="display:flex;flex-direction:column;align-items:center;flex:1">'
+    + '<div class="bar" style="height:' + Math.round(vals[i]/mx*70) + 'px;background:' + (i===5?'#1a1a1a':'#e2e2e2') + '"></div>'
+    + '</div>';
+}).join('');
+document.getElementById('chartL').innerHTML = days.map(function(d,i) {
+  return '<span style="font-size:11px;color:' + (i===5?'#1a1a1a':'#9e9e9e') + ';flex:1;text-align:center;font-weight:' + (i===5?600:400) + '">' + d + '</span>';
+}).join('');
+
+/* ── init ── */
+renderTF();
+
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,2679 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+<title>Sklad.io</title>
+<!-- Telegram Mini App SDK -->
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<!-- jsPDF + autotable for PDF export -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<!-- SheetJS for Excel export -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --tg-bg:#f2f2f7;
+  --tg-card:#ffffff;
+  --tg-text:#000000;
+  --tg-hint:#8e8e93;
+  --tg-accent:#007aff;
+  --safe-top:env(safe-area-inset-top,0px);
+  --safe-bottom:env(safe-area-inset-bottom,0px);
+}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,'SF Pro Display','Segoe UI',Roboto,sans-serif;background:var(--tg-bg);color:var(--tg-text);min-height:100vh;min-height:100dvh;max-width:480px;margin:0 auto;padding-bottom:calc(90px + var(--safe-bottom));font-size:15px;line-height:1.4;-webkit-font-smoothing:antialiased}
+header{background:rgba(255,255,255,.88);backdrop-filter:blur(20px);padding:calc(14px + var(--safe-top)) 16px 10px;border-bottom:.5px solid rgba(0,0,0,.12);position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between}
+.hdr-left h1{font-size:24px;font-weight:700;letter-spacing:-.5px}.hdr-left h1 span{color:#007aff}
+.hdr-left p{font-size:11px;color:#8e8e93;margin-top:1px}
+.hdr-right{display:flex;align-items:center;gap:10px}
+.header-user{display:flex;align-items:center;gap:7px;cursor:pointer}
+.avatar{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff}
+.uname{font-size:12px;font-weight:600}.urole{font-size:10px;color:#8e8e93}
+.settings-btn{width:30px;height:30px;border-radius:50%;background:#f2f2f7;border:none;cursor:pointer;display:flex;align-items:center;justify-content:center}
+nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:rgba(255,255,255,.92);backdrop-filter:blur(20px);border-top:.5px solid rgba(0,0,0,.12);display:flex;z-index:20;padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{flex:1;padding:10px 4px 8px;border:none;background:transparent;font-size:10px;color:#8e8e93;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;font-weight:500}
+nav button svg{width:22px;height:22px;stroke-width:1.8;fill:none;stroke:currentColor}
+nav button.active{color:#007aff}
+main{padding:14px}
+.page{display:none}.page.active{display:block}
+.sl{font-size:11px;font-weight:600;color:#8e8e93;text-transform:uppercase;letter-spacing:.5px;margin:16px 0 7px 4px}
+.sl:first-child{margin-top:2px}
+.card{background:#fff;border-radius:16px;overflow:hidden;margin-bottom:12px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.metric{background:#fff;border-radius:16px;padding:14px}
+.metric .val{font-size:20px;font-weight:700;letter-spacing:-.5px}
+.metric .lbl{font-size:11px;color:#8e8e93;margin-top:3px;font-weight:500}
+.month-grid{display:grid;grid-template-columns:1fr 1fr}
+.month-item{padding:14px;text-align:center}
+.month-item:first-child{border-right:.5px solid #f2f2f7}
+.month-item .mv{font-size:18px;font-weight:700}
+.month-item .ml{font-size:11px;color:#8e8e93;margin-top:3px}
+.top-item{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:.5px solid #f2f2f7}
+.top-item:last-child{border-bottom:none}
+.rank-badge{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0}
+.r1{background:#ffd700;color:#7a5c00}.r2{background:#e5e5ea;color:#3a3a3c}.r3{background:#d4a96a;color:#5c3a00}
+.top-info{flex:1;min-width:0}
+.top-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top-sub{font-size:11px;color:#8e8e93}
+.top-val{font-size:13px;font-weight:700;color:#34c759;white-space:nowrap}
+.seg{display:flex;background:#e5e5ea;border-radius:10px;padding:2px;margin-bottom:12px}
+.seg button{flex:1;padding:7px;border:none;border-radius:8px;background:transparent;font-size:13px;font-weight:500;color:#8e8e93;cursor:pointer}
+.seg button.active{background:#fff;color:#000;font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.filter-row{display:flex;gap:6px;margin-bottom:12px}
+.filter-chip{flex:1;padding:7px 4px;border:none;border-radius:10px;background:#fff;font-size:12px;font-weight:500;color:#8e8e93;cursor:pointer;text-align:center}
+.filter-chip.active{background:#007aff;color:#fff;font-weight:600}
+.search-bar{display:flex;align-items:center;gap:8px;background:#fff;border-radius:12px;padding:9px 13px;margin-bottom:12px}
+.search-bar input{border:none;outline:none;font-size:16px;width:100%;background:transparent}
+.cat-scroll{display:flex;gap:7px;overflow-x:auto;margin-bottom:12px;padding-bottom:2px;scrollbar-width:none}
+.cat-scroll::-webkit-scrollbar{display:none}
+.cat-chip{flex-shrink:0;padding:5px 13px;border-radius:20px;font-size:12px;font-weight:500;background:#fff;color:#8e8e93;border:none;cursor:pointer}
+.cat-chip.active{background:#007aff;color:#fff}
+.product-item{display:flex;align-items:center;gap:11px;padding:11px 14px;border-bottom:.5px solid #f2f2f7;cursor:pointer;transition:opacity .2s}
+.product-item:last-child{border-bottom:none}
+.prod-info{flex:1;min-width:0}
+.prod-name{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prod-cat{font-size:11px;color:#8e8e93;margin-top:1px}
+.prod-sku{font-size:11px;color:#8e8e93}
+.prod-qty{font-size:11px;color:#000;font-weight:600;margin-top:2px}
+.prod-right{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0}
+.prod-price{font-size:14px;font-weight:700}
+.prod-actions{display:flex;gap:5px}
+.badge{display:inline-block;padding:2px 7px;border-radius:20px;font-size:10px;font-weight:600}
+.b-red{background:#fee2e2;color:#991b1b}
+.btn{border:none;border-radius:12px;cursor:pointer;font-size:15px;font-weight:600;padding:13px;display:flex;align-items:center;justify-content:center;gap:6px;width:100%}
+.btn-blue{background:#007aff;color:#fff}
+.btn-green{background:#34c759;color:#fff}
+.btn-green{background:#34c759;color:#fff}
+.btn-sm{width:auto;padding:5px 10px;font-size:12px;border-radius:8px}
+.btn-edit{background:#e5e5ea;color:#000}
+.btn-del{background:#fee2e2;color:#dc2626}
+.btn-cancel{background:#e5e5ea;color:#000}
+.fi{padding:0 14px;border-bottom:.5px solid #f2f2f7;background:#fff}
+.fi label{font-size:11px;color:#8e8e93;display:block;padding-top:9px;font-weight:500}
+.fi input,.fi select,.fi textarea{width:100%;padding:5px 0 9px;border:none;font-size:16px;outline:none;background:transparent;color:#000;resize:none}
+.fi textarea{min-height:56px;font-family:inherit}
+.fs{background:#fff;border-radius:16px;overflow:hidden;margin-bottom:12px}
+.fr2{display:grid;grid-template-columns:1fr 1fr}
+.fr2 .fi:first-child{border-right:.5px solid #f2f2f7}
+.sale-row{background:#fff;border-radius:16px;overflow:hidden;margin-bottom:10px}
+.sale-row-hdr{display:flex;align-items:center;justify-content:space-between;padding:8px 14px 0}
+.sale-row-hdr span{font-size:12px;font-weight:600;color:#8e8e93}
+.sale-row-hdr button{background:none;border:none;color:#ff3b30;font-size:12px;cursor:pointer;font-weight:600}
+.log-item{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:.5px solid #f2f2f7}
+.log-item:last-child{border-bottom:none}
+.log-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.log-info{flex:1;min-width:0}
+.log-name{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.log-sub{font-size:11px;color:#8e8e93;margin-top:1px}
+.ai-item{padding:12px 14px;border-bottom:.5px solid #f2f2f7;cursor:pointer}
+.ai-item:last-child{border-bottom:none}
+.ai-item:active{background:#f9f9f9}
+.ai-top{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.ai-name{font-size:13px;font-weight:600;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ai-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.ai-stat{background:#f2f2f7;border-radius:10px;padding:7px 8px}
+.ai-stat .sv{font-size:12px;font-weight:700}
+.ai-stat .sl2{font-size:10px;color:#8e8e93;margin-top:1px}
+.pu{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;background:#f2f2f7;border-radius:16px;margin-bottom:12px;cursor:pointer;gap:6px;border:2px dashed #c7c7cc}
+.pu.hp{padding:0;overflow:hidden;border:none;background:transparent}
+.pu img{width:100%;height:150px;object-fit:cover;border-radius:16px}
+.sheet-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100;align-items:flex-end;justify-content:center}
+.sheet-bg.open{display:flex}
+.sheet{background:#f2f2f7;border-radius:20px 20px 0 0;padding:0 0 32px;width:100%;max-width:480px;max-height:92vh;overflow-y:auto}
+.sheet-half{max-height:55vh}
+.sh{width:36px;height:4px;background:#c7c7cc;border-radius:2px;margin:10px auto 0}
+.shdr{padding:14px 16px 4px;display:flex;align-items:center;justify-content:space-between}
+.shdr .st{font-size:16px;font-weight:700}
+.sbdy{padding:0 14px}
+.sact{padding:12px 14px;display:flex;gap:10px}
+.sact .btn{flex:1}
+.total-card{background:#fff;border-radius:16px;padding:12px 14px;margin-bottom:12px}
+.empty{text-align:center;padding:32px 14px;color:#8e8e93;font-size:13px}
+.pin-dots{display:flex;gap:14px;justify-content:center;margin:18px 0 8px}
+.pin-dot{width:14px;height:14px;border-radius:50%;background:#e5e5ea}
+.pin-dot.filled{background:#007aff}
+.pin-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:260px;margin:0 auto}
+.pin-btn{padding:16px;background:#fff;border:none;border-radius:14px;font-size:22px;font-weight:500;cursor:pointer}
+.pin-btn:active{background:#e5e5ea}
+.pin-del{background:#f2f2f7}
+.worker-card{display:flex;align-items:center;gap:11px;padding:11px 14px;border-bottom:.5px solid #f2f2f7;cursor:pointer}
+.worker-card:last-child{border-bottom:none}
+.worker-av{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#fff;flex-shrink:0}
+.worker-info{flex:1}
+.worker-name{font-size:14px;font-weight:600}
+.worker-role{font-size:11px;color:#8e8e93}
+.locked{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 16px;text-align:center}
+.locked svg{margin-bottom:14px;opacity:.25}
+.locked p{font-size:13px;color:#8e8e93;margin-bottom:14px;line-height:1.5}
+.setting-row{display:flex;align-items:center;justify-content:space-between;padding:13px 14px;border-bottom:.5px solid #f2f2f7}
+.setting-row:last-child{border-bottom:none}
+.setting-row label{font-size:15px;font-weight:500}
+.toggle-group{display:flex;background:#e5e5ea;border-radius:8px;padding:2px;gap:2px}
+.toggle-group button{padding:5px 12px;border:none;border-radius:6px;font-size:13px;font-weight:500;cursor:pointer;background:transparent;color:#8e8e93}
+.toggle-group button.active{background:#fff;color:#000;font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.rate-row{display:grid;grid-template-columns:1fr 1fr}
+.rate-box{padding:10px 14px}
+.rate-box:first-child{border-right:.5px solid #f2f2f7}
+.rate-box label{font-size:11px;color:#8e8e93;display:block;margin-bottom:4px}
+.rate-box input{width:100%;border:none;outline:none;font-size:16px;font-weight:600;background:transparent}
+#confetti-canvas{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:9999;display:none}
+.confirm-box{background:#fff;border-radius:20px 20px 0 0;padding:24px 20px 32px;width:100%;max-width:480px}
+.confirm-box h3{font-size:17px;font-weight:700;margin-bottom:8px}
+.confirm-box p{font-size:14px;color:#6b6b6b;line-height:1.5;margin-bottom:20px}
+.confirm-btns{display:flex;gap:10px}
+.confirm-btns .btn{flex:1}
+input[type=file]{display:none}
+/* Toast notifications */
+#toastWrap{position:fixed;left:50%;bottom:calc(100px + var(--safe-bottom));transform:translateX(-50%);z-index:10000;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;width:90%;max-width:440px}
+.toast{background:rgba(28,28,30,.95);color:#fff;padding:13px 18px;border-radius:14px;font-size:14px;font-weight:500;box-shadow:0 8px 30px rgba(0,0,0,.3);opacity:0;transform:translateY(20px);transition:.3s;max-width:100%;text-align:center;backdrop-filter:blur(10px)}
+.toast.show{opacity:1;transform:translateY(0)}
+.toast.err{background:rgba(255,59,48,.96)}
+.toast.ok{background:rgba(52,199,89,.96)}
+/* Lock (access denied) modal */
+#lockModal{position:fixed;inset:0;z-index:10001;background:rgba(0,0,0,.5);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;padding:30px}
+#lockModal.show{display:flex}
+.lock-box{background:var(--tg-card,#fff);border-radius:24px;padding:32px 26px;text-align:center;max-width:330px;width:100%;animation:lockPop .3s cubic-bezier(.16,1,.3,1)}
+@keyframes lockPop{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:scale(1)}}
+.lock-ic{width:72px;height:72px;border-radius:50%;background:rgba(255,59,48,.12);display:flex;align-items:center;justify-content:center;margin:0 auto 18px}
+.lock-title{font-size:20px;font-weight:700;color:var(--tg-text,#000);margin-bottom:8px}
+.lock-msg{font-size:14px;color:var(--tg-hint,#8e8e93);line-height:1.5;margin-bottom:22px}
+.lock-box button{background:#007aff;color:#fff;border:none;font-family:inherit;font-size:15px;font-weight:600;padding:13px 0;border-radius:12px;width:100%;cursor:pointer}
+/* Telegram Dark Mode adaptation */
+body.tg-dark{background:#17212b;color:#fff}
+body.tg-dark header{background:rgba(33,43,54,.92);border-bottom-color:rgba(255,255,255,.1)}
+body.tg-dark nav{background:rgba(33,43,54,.95);border-top-color:rgba(255,255,255,.1)}
+body.tg-dark .card,body.tg-dark .metric,body.tg-dark .fs,body.tg-dark .sale-row,body.tg-dark .total-card,body.tg-dark .search-bar,body.tg-dark .cat-chip,body.tg-dark .filter-chip{background:#232e3c;color:#fff}
+body.tg-dark .sheet,body.tg-dark .modal-sheet{background:#17212b}
+body.tg-dark .fi input,body.tg-dark .fi select,body.tg-dark .fi textarea,body.tg-dark .conn-input{color:#fff}
+body.tg-dark .fi,body.tg-dark .product-item,body.tg-dark .log-item,body.tg-dark .top-item,body.tg-dark .worker-card,body.tg-dark .setting-row,body.tg-dark .ai-item,body.tg-dark .perm-row{border-bottom-color:rgba(255,255,255,.08)}
+body.tg-dark .prod-name,body.tg-dark .top-name,body.tg-dark .worker-name,body.tg-dark .log-name,body.tg-dark .metric .val,body.tg-dark .month-item .mv,body.tg-dark .prod-price,body.tg-dark .ai-name,body.tg-dark .st,body.tg-dark .shdr .st,body.tg-dark h1{color:#fff}
+body.tg-dark .hdr-left h1{color:#fff}
+body.tg-dark .confirm-box{background:#232e3c;color:#fff}
+body.tg-dark .confirm-box h3{color:#fff}
+body.tg-dark .seg,body.tg-dark .toggle-group{background:#0e1621}
+body.tg-dark .pin-btn{background:#232e3c;color:#fff}
+body.tg-dark .month-item:first-child,body.tg-dark .fr2 .fi:first-child{border-color:rgba(255,255,255,.08)}
+body.tg-dark .empty-state h3{color:#fff}
+body.tg-dark .settings-btn{background:#232e3c}
+
+/* Splash Screen */
+.splash{position:fixed;inset:0;z-index:9999;background:linear-gradient(135deg,#1a1a2e 0%,#16213e 50%,#0f3460 100%);display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .8s,transform .8s}
+.splash.hide{opacity:0;transform:scale(1.05);pointer-events:none}
+.splash.gone{display:none}
+.splash-icon{width:70px;height:70px;border-radius:22px;background:rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;margin-bottom:18px;animation:splashPulse 2s ease-in-out infinite}
+.splash-icon svg{width:36px;height:36px}
+.splash-greeting{font-size:15px;color:rgba(255,255,255,.55);font-weight:500;margin-bottom:6px;animation:splashFadeUp .8s ease .2s both}
+.splash-name{font-size:26px;font-weight:700;color:#fff;letter-spacing:-.5px;animation:splashFadeUp .8s ease .4s both;text-align:center;padding:0 20px}
+.splash-sub{font-size:12px;color:rgba(255,255,255,.35);margin-top:16px;animation:splashFadeUp .8s ease .6s both}
+@keyframes splashPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+@keyframes splashFadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+/* Empty state */
+.empty-state{text-align:center;padding:40px 20px}
+.empty-state-icon{font-size:48px;margin-bottom:12px;opacity:.4}
+.empty-state-title{font-size:15px;font-weight:600;color:#3a3a3c;margin-bottom:6px}
+.empty-state-text{font-size:12px;color:#8e8e93;line-height:1.5;margin-bottom:16px}
+/* Permission toggle */
+.perm-row{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;border-bottom:.5px solid #f2f2f7}
+.perm-row:last-child{border-bottom:none}
+.perm-label{font-size:14px;font-weight:500}
+.perm-switch{position:relative;width:44px;height:26px;cursor:pointer}
+.perm-switch input{opacity:0;width:0;height:0}
+.perm-slider{position:absolute;inset:0;background:#e5e5ea;border-radius:13px;transition:.3s}
+.perm-slider:before{content:'';position:absolute;width:22px;height:22px;left:2px;bottom:2px;background:#fff;border-radius:50%;transition:.3s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.perm-switch input:checked+.perm-slider{background:#34c759}
+.perm-switch input:checked+.perm-slider:before{transform:translateX(18px)}
+
+/* Sync indicator */
+.sync-dot{width:8px;height:8px;border-radius:50%;margin-right:6px;flex-shrink:0;transition:background .3s}
+.sync-dot.idle{background:#34c759}
+.sync-dot.syncing{background:#ff9f0a;animation:pulse 1s infinite}
+.sync-dot.error{background:#ff3b30}
+.sync-dot.offline{background:#8e8e93}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.sync-bar{display:flex;align-items:center;padding:4px 16px;background:#fffbe6;font-size:11px;color:#7a5c00;position:sticky;top:52px;z-index:19;border-bottom:.5px solid rgba(0,0,0,.06);display:none}
+.sync-bar.show{display:flex}
+.conn-status{display:flex;align-items:center;gap:6px;padding:12px 14px;border-bottom:.5px solid #f2f2f7}
+.conn-status-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.conn-status-text{font-size:13px;flex:1}
+.conn-status-label{font-size:11px;color:#8e8e93}
+.conn-input{width:100%;border:.5px solid #e5e5ea;border-radius:10px;padding:9px 12px;font-size:13px;outline:none;background:#fff;color:#000;margin-bottom:8px;font-family:monospace}
+.conn-hint{font-size:11px;color:#8e8e93;line-height:1.5;margin-bottom:10px}
+/* Report styles */
+.report-section{background:#fff;border-radius:16px;overflow:hidden;margin-bottom:12px}
+.report-row-btn{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;cursor:pointer;border-bottom:.5px solid #f2f2f7;background:#fff;border:none;width:100%;text-align:left}
+.report-row-btn:last-child{border-bottom:none}
+.report-row-title{font-size:15px;font-weight:600}
+.report-row-sub{font-size:11px;color:#8e8e93;margin-top:2px}
+.export-btn-row{display:flex;gap:8px;margin-bottom:12px}
+.export-btn-row .btn{flex:1;padding:11px;font-size:13px}
+.rpt-form{padding:0 14px 14px}
+.rpt-fi{margin-bottom:10px}
+.rpt-fi label{font-size:11px;font-weight:600;color:#8e8e93;display:block;margin-bottom:5px;text-transform:uppercase;letter-spacing:.3px}
+.rpt-fi select,.rpt-fi input{width:100%;padding:9px 12px;border:.5px solid #e5e5ea;border-radius:10px;font-size:16px;background:#fff;outline:none;color:#000}
+.rpt-result{background:#fff;border-radius:14px;overflow:hidden}
+.rpt-header-row{background:#f8f8f8;padding:10px 14px;display:flex;justify-content:space-between;border-bottom:.5px solid #f2f2f7}
+.rpt-header-row span{font-size:11px;font-weight:600;color:#8e8e93;text-transform:uppercase}
+.rpt-item{display:flex;justify-content:space-between;align-items:center;padding:9px 14px;border-bottom:.5px solid #f2f2f7;font-size:13px}
+.rpt-item:last-child{border-bottom:none}
+.rpt-item-name{font-weight:500;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-right:8px}
+.rpt-item-val{font-weight:700;white-space:nowrap}
+.rpt-totals{background:#f8f8f8;padding:10px 14px;display:flex;justify-content:space-between;font-size:13px;font-weight:600;border-top:.5px solid #e5e5ea}
+/* by-product button */
+.byproduct-btn{display:flex;align-items:center;justify-content:space-between;background:#fff;border-radius:16px;padding:15px 16px;margin-bottom:12px;cursor:pointer;border:none;width:100%;text-align:left}
+.byproduct-btn-left{display:flex;align-items:center;gap:12px}
+.byproduct-btn-icon{width:36px;height:36px;border-radius:10px;background:#f0f4ff;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.byproduct-btn-text{font-size:15px;font-weight:600;color:#000}
+.byproduct-btn-sub{font-size:11px;color:#8e8e93;margin-top:2px}
+/* modal overlay */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;align-items:flex-end;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal-sheet{background:#f2f2f7;border-radius:20px 20px 0 0;width:100%;max-width:480px;max-height:78vh;display:flex;flex-direction:column;overflow:hidden}
+.modal-handle{width:36px;height:4px;background:#c7c7cc;border-radius:2px;margin:10px auto 0;flex-shrink:0}
+.modal-header{padding:12px 16px 8px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;background:#f2f2f7}
+.modal-title{font-size:16px;font-weight:700}
+.modal-close{background:none;border:none;font-size:20px;cursor:pointer;color:#8e8e93;line-height:1;padding:4px}
+.modal-cat-bar{display:flex;gap:7px;overflow-x:auto;padding:8px 14px;background:#f2f2f7;flex-shrink:0;scrollbar-width:none;border-bottom:.5px solid #e5e5ea}
+.modal-cat-bar::-webkit-scrollbar{display:none}
+.modal-cat-chip{flex-shrink:0;padding:5px 13px;border-radius:20px;font-size:12px;font-weight:500;background:#fff;color:#8e8e93;border:none;cursor:pointer;white-space:nowrap}
+.modal-cat-chip.active{background:#007aff;color:#fff}
+.modal-body{flex:1;overflow-y:auto;background:#fff}
+.modal-empty{text-align:center;padding:32px;color:#8e8e93;font-size:13px}
+/* analytics product rows in modal */
+.ap-item{display:flex;align-items:center;gap:11px;padding:12px 14px;border-bottom:.5px solid #f2f2f7}
+.ap-item:last-child{border-bottom:none}
+.ap-info{flex:1;min-width:0}
+.ap-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ap-cat{font-size:11px;color:#8e8e93;margin-top:1px}
+.ap-stats{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex-shrink:0;min-width:70px}
+.ap-rev{font-size:13px;font-weight:700;color:#007aff}
+.ap-profit{font-size:11px;color:#34c759;font-weight:600}
+.ap-margin{font-size:11px;font-weight:600}
+</style>
+</head>
+<body>
+<canvas id="confetti-canvas"></canvas>
+<div class="splash" id="splashScreen">
+  <div class="splash-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.5"><path d="M3 9l9-6 9 6v11a1 1 0 01-1 1H4a1 1 0 01-1-1z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></div>
+  <div class="splash-greeting" id="splashGreeting"></div>
+  <div class="splash-name" id="splashName">Sklad.io</div>
+  <div class="splash-sub">Система управления складом</div>
+</div>
+<script>
+// Self-contained splash dismissal — runs immediately, independent of main JS
+(function(){
+  var h=new Date().getHours();
+  var g=h<6?'Доброй ночи':h<12?'Доброе утро':h<18?'Добрый день':'Добрый вечер';
+  try{document.getElementById('splashGreeting').textContent=g;}catch(e){}
+  try{var bn=localStorage.getItem('sklad_bizname');if(bn)document.getElementById('splashName').textContent=bn;}catch(e){}
+  var el=document.getElementById('splashScreen');
+  if(el){
+    setTimeout(function(){el.classList.add('hide');setTimeout(function(){el.style.display='none';},900);},2500);
+    setTimeout(function(){el.style.display='none';},5000);
+  }
+})();
+</script>
+
+<div id="accessDeniedScreen" style="display:none;position:fixed;inset:0;z-index:9998;background:linear-gradient(135deg,#1a1a2e,#16213e);flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 40px">
+  <div style="width:80px;height:80px;border-radius:24px;background:rgba(255,59,48,.15);display:flex;align-items:center;justify-content:center;margin-bottom:20px">
+    <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#ff3b30" stroke-width="1.8"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+  </div>
+  <div id="ad-title" style="font-size:24px;font-weight:700;color:#fff;margin-bottom:10px">Доступ запрещён</div>
+  <div id="ad-msg" style="font-size:14px;color:rgba(255,255,255,.6);line-height:1.5;max-width:300px">Ваш Telegram аккаунт не зарегистрирован в системе. Обратитесь к владельцу для получения доступа.</div>
+  <div id="adTgId" style="font-size:12px;color:rgba(255,255,255,.35);margin-top:18px;font-family:monospace"></div>
+</div>
+
+<div id="toastWrap"></div>
+<div id="lockModal">
+  <div class="lock-box">
+    <div class="lock-ic"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#ff3b30" stroke-width="1.8"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg></div>
+    <div class="lock-title" id="lockTitle">🔒 Доступ закрыт</div>
+    <div class="lock-msg" id="lockMsg">Пожалуйста, обратитесь к администратору.</div>
+    <button onclick="gel('lockModal').classList.remove('show')" id="lockOk">Понятно</button>
+  </div>
+</div>
+
+<header>
+  <div class="hdr-left">
+    <h1 id="appLogo">Sklad<span>.io</span></h1>
+    <p id="hSubtitle"></p>
+  </div>
+  <div class="hdr-right">
+    <div class="sync-dot offline" id="syncDot" title="sync status"></div>
+    <button class="settings-btn" onclick="refreshPage()">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#3a3a3c" stroke-width="2.2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0114.13-3.36L23 10M1 14l5.36 4.36A9 9 0 0020.49 15"/></svg>
+    </button>
+    <button class="settings-btn" onclick="openSettings()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3a3a3c" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+    </button>
+    <button class="settings-btn" id="btnDbConfig" style="display:none;background:#f3e8ff" onclick="openDbConfig()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#af52de" stroke-width="2.2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+    </button>
+    <div class="header-user" onclick="openWorkerLogin()">
+      <div class="avatar" id="hAvatar" style="background:#8e8e93">?</div>
+      <div><div class="uname" id="hName">Войти</div><div class="urole" id="hRole">—</div></div>
+    </div>
+  </div>
+</header>
+<div class="sync-bar" id="syncBar"><span id="syncBarText"></span></div>
+<main>
+
+<div id="dashboard" class="page active">
+  <div class="sl" id="sl-overview"></div>
+  <div class="g2">
+    <div class="metric"><div class="val" id="d-total">0</div><div class="lbl" id="lbl-products"></div></div>
+    <div class="metric"><div class="val" id="d-units">0</div><div class="lbl" id="lbl-units"></div></div>
+  </div>
+  <div class="sl" id="sl-thismonth"></div>
+  <div class="card">
+    <div class="month-grid">
+      <div class="month-item"><div class="mv" id="d-rev">$0</div><div class="ml" id="ml-revenue"></div></div>
+      <div class="month-item"><div class="mv" id="d-sold">0</div><div class="ml" id="ml-sold"></div></div>
+    </div>
+  </div>
+  <div class="sl" id="sl-topsellers"></div>
+  <div class="card" id="topSellers"><div class="empty"></div></div>
+  <div class="sl" id="sl-topitems"></div>
+  <div class="card" id="topItems"><div class="empty"></div></div>
+</div>
+
+<div id="products" class="page">
+  <button class="btn btn-blue" style="margin-bottom:12px" onclick="openAddProduct()" id="btn-addproduct"></button>
+  <div class="search-bar">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#8e8e93" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    <input id="prodSearch" oninput="renderProductList()">
+  </div>
+  <div class="cat-scroll" id="catScroll"></div>
+  <div class="seg">
+    <button class="active" id="tab-store" onclick="switchTab('store',this)"></button>
+    <button id="tab-warehouse" onclick="switchTab('warehouse',this)"></button>
+  </div>
+  <div class="filter-row" id="stockFilterRow">
+    <button class="filter-chip active" onclick="setStockFilter('all',this)" id="sf-all"></button>
+    <button class="filter-chip" onclick="setStockFilter('in',this)" id="sf-in"></button>
+    <button class="filter-chip" onclick="setStockFilter('out',this)" id="sf-out"></button>
+  </div>
+  <div class="card" id="productList"></div>
+</div>
+
+<div id="stock" class="page">
+  <div id="stockLoginWall" style="display:none">
+    <div class="locked">
+      <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.5"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+      <p id="txt-loginwall"></p>
+      <button class="btn btn-blue" style="max-width:180px" onclick="openWorkerLogin()" id="btn-loginwall"></button>
+    </div>
+  </div>
+  <div id="stockContent">
+    <div class="sl" id="sl-movtype"></div>
+    <div class="fs" style="margin-bottom:12px">
+      <div class="fi" style="border-bottom:none"><label id="lbl-type"></label>
+        <select id="mvType" onchange="renderStockType()">
+          <option value="out" id="opt-sale"></option>
+          <option value="in" id="opt-arrival"></option>
+          <option value="move_to_store" id="opt-tostore"></option>
+          <option value="move_to_wh" id="opt-towh"></option>
+        </select>
+      </div>
+    </div>
+    <div id="saleSection">
+      <div class="sl" id="sl-client"></div>
+      <div class="fs" style="margin-bottom:12px">
+        <div class="fi" style="border-bottom:none;display:flex;align-items:center;cursor:pointer" onclick="openClientPicker()">
+          <div style="flex:1"><label id="lbl-client"></label>
+            <div id="selectedClientName" style="padding:5px 0 9px;font-size:15px;color:#8e8e93"></div>
+          </div>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#8e8e93" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+        </div>
+      </div>
+      <div class="sl" id="sl-goods"></div>
+      <div id="emptyCartState" style="background:#fff;border-radius:16px;padding:32px 20px;text-align:center;margin-bottom:10px">
+        <div style="font-size:40px;margin-bottom:10px">🛒</div>
+        <div style="font-size:14px;font-weight:600;color:#3a3a3c;margin-bottom:4px" id="txt-emptycart"></div>
+        <div style="font-size:12px;color:#8e8e93;margin-bottom:16px" id="txt-emptycarthint"></div>
+        <button class="btn btn-blue" style="max-width:200px;margin:0 auto" onclick="addSaleRow()" id="btn-firstproduct"></button>
+      </div>
+      <div id="saleRows"></div>
+      <button class="btn btn-cancel" style="margin-bottom:12px;font-size:13px;display:none" onclick="addSaleRow()" id="btn-addmore"></button>
+      <div class="total-card">
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:#8e8e93;margin-bottom:5px"><span id="txt-positions"></span><span id="sTotal">0</span></div>
+        <div style="display:flex;justify-content:space-between;font-size:16px;font-weight:700"><span id="txt-total"></span><span id="sRevTotal" style="color:#007aff">$0</span></div>
+      </div>
+    </div>
+    <div id="singleSection" style="display:none">
+      <div class="fs" style="margin-bottom:12px" id="singleFields"></div>
+    </div>
+    <button class="btn btn-blue" style="margin-bottom:20px" onclick="logMovement()" id="btn-save"></button>
+    <div class="sl" id="sl-history"></div>
+    <div class="card" id="mvList"></div>
+  </div>
+</div>
+
+<div id="analytics" class="page">
+  <div id="analyticsLock">
+    <div class="locked">
+      <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.5"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+      <p id="txt-analyticslock"></p>
+      <button class="btn btn-blue" style="max-width:220px" onclick="openAnalyticsPin()" id="btn-enteranalytics"></button>
+    </div>
+  </div>
+  <div id="analyticsContent" style="display:none">
+    <div class="sl" id="sl-worker"></div>
+    <div class="fs" style="margin-bottom:12px">
+      <div class="fi" style="border-bottom:none"><label id="lbl-showresults"></label>
+        <select id="analyticsWorkerFilter" onchange="renderAnalytics()"></select>
+      </div>
+    </div>
+    <div class="sl" id="sl-totals"></div>
+    <div class="g2">
+      <div class="metric"><div class="val" id="a-rev" style="font-size:16px">$0</div><div class="lbl" id="albl-revenue"></div></div>
+      <div class="metric"><div class="val" id="a-profit" style="font-size:16px;color:#34c759">$0</div><div class="lbl" id="albl-profit"></div></div>
+      <div class="metric"><div class="val" id="a-margin">0%</div><div class="lbl" id="albl-margin"></div></div>
+      <div class="metric"><div class="val" id="a-items">0</div><div class="lbl" id="albl-sold"></div></div>
+    </div>
+
+    <!-- REPORTS SECTION -->
+    <div class="sl" id="sl-reports"></div>
+    <div class="report-section">
+      <button class="report-row-btn" onclick="openReportSheet('sales')">
+        <div>
+          <div class="report-row-title" id="rpt-sales-title"></div>
+          <div class="report-row-sub" id="rpt-sales-sub"></div>
+        </div>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#c7c7cc" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
+      <button class="report-row-btn" onclick="openReportSheet('purchase')">
+        <div>
+          <div class="report-row-title" id="rpt-purchase-title"></div>
+          <div class="report-row-sub" id="rpt-purchase-sub"></div>
+        </div>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#c7c7cc" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+      </button>
+    </div>
+
+    <!-- BY PRODUCT shortcut button (no inline list) -->
+    <div class="sl" id="sl-byproduct"></div>
+    <button class="byproduct-btn" onclick="openByProductModal()">
+      <div class="byproduct-btn-left">
+        <div class="byproduct-btn-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#007aff" stroke-width="2"><rect x="2" y="3" width="6" height="6" rx="1"/><rect x="9" y="3" width="6" height="6" rx="1"/><rect x="16" y="3" width="6" height="6" rx="1"/><rect x="2" y="12" width="6" height="6" rx="1"/><rect x="9" y="12" width="6" height="6" rx="1"/><rect x="16" y="12" width="6" height="6" rx="1"/></svg>
+        </div>
+        <div>
+          <div class="byproduct-btn-text" id="btn-byproduct-text"></div>
+          <div class="byproduct-btn-sub" id="btn-byproduct-sub"></div>
+        </div>
+      </div>
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#c7c7cc" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+    </button>
+    <!-- Analytics PDF / Excel export -->
+    <div class="export-btn-row">
+      <button class="btn" style="background:#ff3b30;color:#fff;font-size:13px" onclick="exportAnalyticsPDF()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        PDF
+      </button>
+      <button class="btn btn-green" style="font-size:13px" onclick="exportAnalyticsExcel()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+        Excel
+      </button>
+    </div>
+  </div>
+</div>
+
+</main>
+
+<nav>
+  <button class="active" data-page="dashboard" onclick="showPage('dashboard',this)">
+    <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+    <span id="nav-home"></span>
+  </button>
+  <button data-page="products" onclick="showPage('products',this)">
+    <svg viewBox="0 0 24 24"><path d="M3 9l9-6 9 6v11a1 1 0 01-1 1H4a1 1 0 01-1-1z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    <span id="nav-products"></span>
+  </button>
+  <button data-page="stock" onclick="showPage('stock',this)">
+    <svg viewBox="0 0 24 24"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 014-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 01-4 4H3"/></svg>
+    <span id="nav-movement"></span>
+  </button>
+  <button data-page="analytics" onclick="showPage('analytics',this)">
+    <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+    <span id="nav-analytics"></span>
+  </button>
+</nav>
+
+<!-- CUSTOM CONFIRM -->
+<div class="sheet-bg" id="confirmBg">
+  <div class="confirm-box">
+    <h3 id="confirmTitle"></h3>
+    <p id="confirmMsg"></p>
+    <div class="confirm-btns">
+      <button class="btn btn-cancel" id="confirmNo" onclick="resolveConfirm(false)"></button>
+      <button class="btn" id="confirmYes" onclick="resolveConfirm(true)" style="background:#ff3b30;color:#fff"></button>
+    </div>
+  </div>
+</div>
+
+<!-- SETTINGS -->
+<div class="sheet-bg" id="settingsBg">
+  <div class="sheet">
+    <div class="sh"></div>
+    <div class="shdr"><div class="st" id="sh-settings"></div><button style="background:none;border:none;font-size:20px;cursor:pointer;color:#8e8e93" onclick="closeAllSheets()">✕</button></div>
+    <div class="sbdy" style="padding-bottom:20px">
+      <div class="sl" id="sl-language"></div>
+      <div class="fs">
+        <div class="setting-row"><label id="lbl-interfacelang"></label>
+          <div class="toggle-group">
+            <button id="langRu" class="active" onclick="setLang('ru',this)">Рус</button>
+            <button id="langUz" onclick="setLang('uz',this)">Uzb</button>
+          </div>
+        </div>
+      </div>
+      <div class="sl" id="sl-bizname">НАЗВАНИЕ</div>
+      <div class="fs">
+        <div class="fi">
+          <label id="lbl-bizname">Название магазина</label>
+          <input id="setBizName" placeholder="Мой магазин" oninput="saveBizName()">
+        </div>
+        <div class="fi" id="bizTypeRow">
+          <label id="lbl-biztype">Тип бизнеса</label>
+          <select id="setBizType" onchange="saveBizType()">
+            <option value="electronics">Магазин электроники</option>
+            <option value="pharmacy">Аптека</option>
+            <option value="clothing">Магазин одежды</option>
+            <option value="autoparts">Автозапчасти</option>
+            <option value="grocery">Продуктовый магазин</option>
+            <option value="service">Сервисный центр</option>
+            <option value="wholesale">Оптовая компания</option>
+            <option value="furniture">Мебельный магазин</option>
+            <option value="custom">Другое (свой вариант)</option>
+          </select>
+        </div>
+        <div class="fi" id="bizTypeCustomRow" style="border-bottom:none;display:none">
+          <label id="lbl-biztype-custom">Свой тип бизнеса</label>
+          <input id="setBizTypeCustom" placeholder="Например: цветочный магазин" oninput="saveBizType()">
+        </div>
+      </div>
+      <div class="sl" id="sl-currency"></div>
+      <div class="fs">
+        <div class="setting-row"><label id="lbl-currencytype"></label>
+          <div class="toggle-group">
+            <button id="curUsd" class="active" onclick="setCurrency('usd',this)">USD $</button>
+            <button id="curSum" onclick="setCurrency('sum',this)">UZS сум</button>
+          </div>
+        </div>
+        <div class="rate-row" id="rateRow" style="display:none;border-top:.5px solid #f2f2f7">
+          <div class="rate-box"><label>1 USD =</label><input type="text" value="1 $" readonly style="color:#8e8e93;font-size:15px;font-weight:400"></div>
+          <div class="rate-box"><label id="lbl-ratebox"></label><input type="number" id="exchangeRate" value="12700" inputmode="numeric" onchange="saveRate()"></div>
+        </div>
+      </div>
+      <div id="settUsersSection" style="display:none">
+        <div class="sl" id="sl-objects">МАГАЗИНЫ И СКЛАДЫ</div>
+        <div class="fs" style="padding:4px 0">
+          <div class="setting-row" style="cursor:pointer" onclick="openStoresPanel()">
+            <label style="display:flex;align-items:center;gap:10px;cursor:pointer">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ff9f0a" stroke-width="2"><path d="M3 9l1-5h16l1 5M3 9v11a1 1 0 001 1h16a1 1 0 001-1V9M3 9h18M8 21v-6h8v6"/></svg>
+              <span id="lbl-stores-menu">Магазины</span>
+            </label>
+            <div style="display:flex;align-items:center;gap:8px"><span id="storesCount" style="font-size:12px;color:#8e8e93"></span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#c7c7cc" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></div>
+          </div>
+          <div class="setting-row" style="cursor:pointer" onclick="openWarehousesPanel()">
+            <label style="display:flex;align-items:center;gap:10px;cursor:pointer">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#00c7be" stroke-width="2"><path d="M22 8.35V20a2 2 0 01-2 2H4a2 2 0 01-2-2V8.35M2 8.35l10-5 10 5M6 22V12h12v10"/></svg>
+              <span id="lbl-wh-menu">Склады</span>
+            </label>
+            <div style="display:flex;align-items:center;gap:8px"><span id="whCount" style="font-size:12px;color:#8e8e93"></span><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#c7c7cc" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></div>
+          </div>
+        </div>
+        <div class="sl" id="sl-usersperms">ПОЛЬЗОВАТЕЛИ И ПРАВА</div>
+        <div class="fs" style="padding:4px 0">
+          <div class="setting-row" style="cursor:pointer" onclick="openUsersPanel()">
+            <label style="display:flex;align-items:center;gap:10px;cursor:pointer">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#007aff" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+              <span id="lbl-usersperms">Пользователи и права доступа</span>
+            </label>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#c7c7cc" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+          </div>
+        </div>
+        <div class="sl" id="sl-tgaccess">БЕЗОПАСНОСТЬ TELEGRAM</div>
+        <div class="fs">
+          <div class="setting-row">
+            <label style="display:flex;align-items:center;gap:10px">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ff3b30" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+              <span id="lbl-tgrestrict">Доступ только по Telegram ID</span>
+            </label>
+            <label class="perm-toggle"><input type="checkbox" id="tgRestrictToggle" onchange="saveTgRestrict()"><span class="slider"></span></label>
+          </div>
+        </div>
+        <div style="font-size:11px;color:#8e8e93;padding:4px 4px 0" id="lbl-tgrestrict-hint">Если включено — войти смогут только пользователи с указанным Telegram ID. Остальным доступ запрещён.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- STORES PANEL -->
+<div class="sheet-bg" id="storesPanelBg">
+  <div class="sheet">
+    <div class="sh"></div>
+    <div class="shdr"><div class="st" id="sh-storespanel">🏪 Магазины</div><button style="background:none;border:none;font-size:20px;cursor:pointer;color:#8e8e93" onclick="closeAllSheets()">✕</button></div>
+    <div class="sbdy" style="padding-bottom:24px">
+      <div id="storesListView">
+        <button class="btn btn-blue" id="btnAddStore" style="margin-bottom:14px;display:none" onclick="showAddStore()">+ <span id="lbl-addstore">Добавить магазин</span></button>
+        <div class="sl" style="display:flex;justify-content:space-between;align-items:center"><span id="sl-allstores">ВСЕ МАГАЗИНЫ</span><span id="storeCountDisplay" style="font-size:12px;font-weight:600;color:#8e8e93">0 / 1</span></div>
+        <div class="card" id="storesList" style="padding:0"></div>
+      </div>
+      <div id="storeEditView" style="display:none">
+        <div onclick="backToStoresList()" style="display:flex;align-items:center;gap:6px;color:#007aff;font-size:14px;font-weight:600;margin-bottom:14px;cursor:pointer">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg><span>Назад</span>
+        </div>
+        <div class="sl" id="sl-storedata">ДАННЫЕ МАГАЗИНА</div>
+        <div class="fs">
+          <div class="fi"><label>Название</label><input id="stName" placeholder="Магазин №2"></div>
+          <div class="fi"><label>Адрес</label><input id="stAddr" placeholder="ул. ..."></div>
+          <div class="fi"><label>Телефон</label><input id="stPhone" placeholder="+998 ..."></div>
+          <div class="fi" style="border-bottom:none"><label>Ответственный</label><select id="stManager"></select></div>
+        </div>
+        <div style="display:flex;gap:10px;margin-top:14px">
+          <button class="btn" id="btnArchiveStore" style="flex:0;padding:12px 16px;background:#fff3cd;color:#856404;display:none" onclick="archiveStore()">📦</button>
+          <button class="btn btn-blue" style="flex:1" onclick="saveStore()">Сохранить</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- WAREHOUSES PANEL -->
+<div class="sheet-bg" id="warehousesPanelBg">
+  <div class="sheet">
+    <div class="sh"></div>
+    <div class="shdr"><div class="st" id="sh-whpanel">🏭 Склады</div><button style="background:none;border:none;font-size:20px;cursor:pointer;color:#8e8e93" onclick="closeAllSheets()">✕</button></div>
+    <div class="sbdy" style="padding-bottom:24px">
+      <div id="whListView">
+        <button class="btn btn-blue" id="btnAddWh" style="margin-bottom:14px;display:none" onclick="showAddWh()">+ <span id="lbl-addwh">Добавить склад</span></button>
+        <div class="sl" style="display:flex;justify-content:space-between;align-items:center"><span id="sl-allwh">ВСЕ СКЛАДЫ</span><span id="whCountDisplay" style="font-size:12px;font-weight:600;color:#8e8e93">0 / 1</span></div>
+        <div class="card" id="whList" style="padding:0"></div>
+      </div>
+      <div id="whEditView" style="display:none">
+        <div onclick="backToWhList()" style="display:flex;align-items:center;gap:6px;color:#007aff;font-size:14px;font-weight:600;margin-bottom:14px;cursor:pointer">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg><span>Назад</span>
+        </div>
+        <div class="sl" id="sl-whdata">ДАННЫЕ СКЛАДА</div>
+        <div class="fs">
+          <div class="fi"><label>Название</label><input id="whName" placeholder="Склад №2"></div>
+          <div class="fi"><label>Адрес</label><input id="whAddr" placeholder="ул. ..."></div>
+          <div class="fi" style="border-bottom:none"><label>Ответственный</label><select id="whManager"></select></div>
+        </div>
+        <div style="display:flex;gap:10px;margin-top:14px">
+          <button class="btn" id="btnArchiveWh" style="flex:0;padding:12px 16px;background:#fff3cd;color:#856404;display:none" onclick="archiveWh()">📦</button>
+          <button class="btn btn-blue" style="flex:1" onclick="saveWh()">Сохранить</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="sheet-bg" id="usersPanelBg">
+  <div class="sheet">
+    <div class="sh"></div>
+    <div class="shdr">
+      <div class="st" id="sh-userspanel">Пользователи и права</div>
+      <button style="background:none;border:none;font-size:20px;cursor:pointer;color:#8e8e93" onclick="closeAllSheets()">✕</button>
+    </div>
+    <div class="sbdy" style="padding-bottom:24px">
+      <div id="usersListView">
+        <button class="btn btn-blue" id="btnAddUser" style="margin-bottom:14px;display:none" onclick="showAddWorker()">+ <span id="lbl-adduser">Добавить пользователя</span></button>
+        <div class="sl" style="display:flex;justify-content:space-between;align-items:center">
+          <span id="sl-allusers">ВСЕ ПОЛЬЗОВАТЕЛИ</span>
+          <span id="userCountDisplay" style="font-size:12px;font-weight:600;color:#8e8e93">0 / 5</span>
+        </div>
+        <div class="card" id="usersList" style="padding:0"></div>
+      </div>
+      <div id="userPermsView" style="display:none">
+        <div onclick="backToUsersList()" style="display:flex;align-items:center;gap:6px;color:#007aff;font-size:14px;font-weight:600;margin-bottom:14px;cursor:pointer">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+          <span id="lbl-backusers">Назад</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
+          <div id="permUserAv" style="width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:20px">A</div>
+          <div>
+            <div id="permUserName" style="font-size:17px;font-weight:700"></div>
+            <div id="permUserRole" style="font-size:13px;color:#8e8e93"></div>
+          </div>
+        </div>
+        <div class="sl" id="sl-modaccess">ДОСТУП К РАЗДЕЛАМ</div>
+        <div class="card" id="permToggles" style="padding:0"></div>
+        <div class="sl" id="sl-storebind" style="margin-top:16px">ДОСТУП К МАГАЗИНАМ</div>
+        <div class="card" id="permStoreList" style="padding:0"></div>
+        <div class="sl" id="sl-whbind" style="margin-top:16px">ДОСТУП К СКЛАДАМ</div>
+        <div class="card" id="permWhList" style="padding:0"></div>
+        <div class="sl" id="sl-tgid" style="margin-top:16px">TELEGRAM ID</div>
+        <div class="fs">
+          <div class="fi" style="border-bottom:none">
+            <label id="lbl-tgid">Telegram ID (для автовхода)</label>
+            <input id="permTgId" inputmode="numeric" placeholder="напр. 123456789">
+          </div>
+        </div>
+        <div style="font-size:11px;color:#8e8e93;padding:6px 4px 0">Пользователь открывает свой бот → его Telegram ID. Узнать ID можно через @userinfobot.</div>
+        <div style="display:flex;gap:10px;margin-top:16px">
+          <button class="btn" id="btnDeleteUser" style="flex:0;padding:12px 16px;background:#fee2e2;color:#dc2626" onclick="deleteCurrentUser()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>
+          </button>
+          <button class="btn btn-blue" style="flex:1" onclick="saveUserPerms()"><span id="lbl-saveperms">Сохранить</span></button>
+        </div>
+      </div>
+      <div id="addUserView" style="display:none">
+        <div onclick="backToUsersList()" style="display:flex;align-items:center;gap:6px;color:#007aff;font-size:14px;font-weight:600;margin-bottom:14px;cursor:pointer">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+          <span id="lbl-backusers2">Назад</span>
+        </div>
+        <div class="sl" id="sl-newuser">НОВЫЙ ПОЛЬЗОВАТЕЛЬ</div>
+        <div class="fs">
+          <div class="fi"><label id="lbl-wname"></label><input id="nwName" placeholder="..."></div>
+          <div class="fi"><label id="lbl-wrole"></label>
+            <select id="nwRole">
+              <option value="owner" id="role-owner"></option><option value="director" id="role-director"></option>
+              <option value="manager" id="role-manager"></option><option value="seller" id="role-seller" selected></option>
+              <option value="accountant" id="role-accountant"></option><option value="keeper" id="role-keeper"></option><option value="other" id="role-other"></option>
+            </select>
+          </div>
+          <div class="fi" style="border-bottom:none"><label>PIN (4)</label><input id="nwPin" type="password" maxlength="4" inputmode="numeric" placeholder="••••"></div>
+        </div>
+        <button class="btn btn-blue" style="width:100%;margin-top:14px" onclick="saveNewWorker()" id="btn-savew"></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- HIDDEN SYSTEM ACCESS (tech support) -->
+<div class="sheet-bg" id="sysAccessBg">
+  <div class="sheet" style="max-height:auto">
+    <div class="sh"></div>
+    <div class="shdr"><div class="st">🛠 System Access</div><button style="background:none;border:none;font-size:20px;cursor:pointer;color:#8e8e93" onclick="closeAllSheets()">✕</button></div>
+    <div class="sbdy" style="padding-bottom:24px;text-align:center">
+      <p style="font-size:13px;color:#8e8e93;margin-bottom:16px">Technical support access only</p>
+      <div class="pin-dots">
+        <div class="pin-dot" id="spd0"></div><div class="pin-dot" id="spd1"></div>
+        <div class="pin-dot" id="spd2"></div><div class="pin-dot" id="spd3"></div>
+      </div>
+      <div id="sysPinError" style="color:#ff3b30;font-size:13px;height:18px;margin:4px 0"></div>
+      <div class="pin-grid">
+        <button class="pin-btn" onclick="sysPinPress('1')">1</button><button class="pin-btn" onclick="sysPinPress('2')">2</button><button class="pin-btn" onclick="sysPinPress('3')">3</button>
+        <button class="pin-btn" onclick="sysPinPress('4')">4</button><button class="pin-btn" onclick="sysPinPress('5')">5</button><button class="pin-btn" onclick="sysPinPress('6')">6</button>
+        <button class="pin-btn" onclick="sysPinPress('7')">7</button><button class="pin-btn" onclick="sysPinPress('8')">8</button><button class="pin-btn" onclick="sysPinPress('9')">9</button>
+        <button class="pin-btn pin-del" onclick="sysPinBack()">⌫</button><button class="pin-btn" onclick="sysPinPress('0')">0</button><button class="pin-btn pin-del" onclick="closeAllSheets()">✕</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DATABASE CONFIG (Support Only) -->
+<div class="sheet-bg" id="dbConfigBg">
+  <div class="sheet">
+    <div class="sh"></div>
+    <div class="shdr">
+      <div class="st">🔧 Database Configuration</div>
+      <button style="background:none;border:none;font-size:20px;cursor:pointer;color:#8e8e93" onclick="closeAllSheets()">✕</button>
+    </div>
+    <div class="sbdy" style="padding-bottom:24px">
+      <div style="background:#fff3cd;border-radius:12px;padding:10px 14px;margin-bottom:14px;display:flex;align-items:center;gap:10px">
+        <span style="font-size:18px">🔒</span>
+        <div>
+          <div style="font-size:12px;font-weight:600;color:#856404" id="dbcf-access-title">Technical Support Only</div>
+          <div style="font-size:11px;color:#856404" id="dbcf-access-sub">This section is restricted</div>
+        </div>
+      </div>
+      <div class="sl">CONNECTION STATUS</div>
+      <div class="fs">
+        <div class="conn-status">
+          <div class="conn-status-dot" id="connDot" style="background:#8e8e93"></div>
+          <div>
+            <div class="conn-status-text" id="connStatusText">Not connected</div>
+            <div class="conn-status-label" id="connStatusLabel">Local mode</div>
+          </div>
+        </div>
+      </div>
+      <div class="sl">DATABASE URL (READ-ONLY)</div>
+      <div style="padding:0 4px">
+        <div class="conn-hint">The database URL is set inside the HTML code (variable <b>DEFAULT_GS_URL</b>). It cannot be changed here for security. To point this app at a different database, edit the code and redeploy.</div>
+        <div id="gsUrlDisplay" style="background:#f2f2f7;border-radius:10px;padding:11px 13px;font-size:11px;color:#3a3a3c;word-break:break-all;font-family:monospace;line-height:1.5;border:1px solid #e5e5ea"></div>
+        <div style="display:flex;gap:8px;margin-top:12px">
+          <button class="btn btn-blue" style="flex:1;font-size:13px;padding:11px" onclick="testGsConnection()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+            Test Connection
+          </button>
+          <button class="btn btn-cancel" style="flex:1;font-size:13px;padding:11px" onclick="forceSync()">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0114.13-3.36L23 10M1 14l5.36 4.36A9 9 0 0020.49 15"/></svg>
+            Force Sync
+          </button>
+        </div>
+        <div id="dbTestResult" style="margin-top:12px;display:none;border-radius:10px;padding:10px 14px;font-size:12px;font-weight:500"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="sheet-bg" id="workerLoginBg">
+  <div class="sheet">
+    <div class="sh"></div>
+    <div class="shdr"><div class="st" id="sh-login"></div><button style="background:none;border:none;font-size:20px;cursor:pointer;color:#8e8e93" onclick="closeAllSheets()">✕</button></div>
+    <div class="sbdy">
+      <div id="workerPickStep">
+        <p style="font-size:12px;color:#8e8e93;margin-bottom:10px" id="txt-selectuser"></p>
+        <div class="card" id="workerList"></div>
+      </div>
+      <div id="workerPinStep" style="display:none">
+        <p style="font-size:14px;font-weight:600;text-align:center;margin-top:10px" id="pinPromptName"></p>
+        <p style="font-size:12px;color:#8e8e93;text-align:center;margin-top:3px" id="pinPromptMsg"></p>
+        <div class="pin-dots">
+          <div class="pin-dot" id="pd0"></div><div class="pin-dot" id="pd1"></div>
+          <div class="pin-dot" id="pd2"></div><div class="pin-dot" id="pd3"></div>
+        </div>
+        <div class="pin-grid">
+          <button class="pin-btn" onclick="pinPress('1')">1</button><button class="pin-btn" onclick="pinPress('2')">2</button><button class="pin-btn" onclick="pinPress('3')">3</button>
+          <button class="pin-btn" onclick="pinPress('4')">4</button><button class="pin-btn" onclick="pinPress('5')">5</button><button class="pin-btn" onclick="pinPress('6')">6</button>
+          <button class="pin-btn" onclick="pinPress('7')">7</button><button class="pin-btn" onclick="pinPress('8')">8</button><button class="pin-btn" onclick="pinPress('9')">9</button>
+          <button class="pin-btn pin-del" onclick="pinBack()">⌫</button><button class="pin-btn" onclick="pinPress('0')">0</button><button class="pin-btn pin-del" onclick="cancelPin()">✕</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CLIENT PICKER -->
+<div class="sheet-bg" id="clientPickerBg">
+  <div class="sheet" style="max-height:65vh">
+    <div class="sh"></div>
+    <div class="shdr"><div class="st" id="sh-clientpicker"></div><button style="background:none;border:none;font-size:20px;cursor:pointer;color:#8e8e93" onclick="closeAllSheets()">✕</button></div>
+    <div style="padding:0 14px 16px">
+      <div style="background:#f2f2f7;border-radius:10px;padding:7px 12px;display:flex;align-items:center;gap:8px;margin-bottom:8px">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8e8e93" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="clientSearch" style="border:none;background:transparent;outline:none;font-size:14px;width:100%" oninput="filterClients()">
+      </div>
+      <div id="clientList"></div>
+      <div style="border-top:.5px solid #f2f2f7;margin-top:4px">
+        <button id="btn-newclient" onclick="toggleNewClientForm()" style="width:100%;background:none;border:none;color:#007aff;font-size:14px;font-weight:600;padding:14px;cursor:pointer;text-align:left"></button>
+        <div id="newClientForm" style="display:none;padding:0 0 12px">
+          <div style="background:#f2f2f7;border-radius:12px;overflow:hidden;margin-bottom:10px">
+            <div style="border-bottom:.5px solid #e5e5ea;padding:0 14px"><label style="font-size:11px;color:#8e8e93;display:block;padding-top:8px;font-weight:500" id="lbl-ncname"></label><input id="ncName" style="width:100%;padding:5px 0 9px;border:none;font-size:15px;outline:none;background:transparent" placeholder="..."></div>
+            <div style="padding:0 14px"><label style="font-size:11px;color:#8e8e93;display:block;padding-top:8px;font-weight:500" id="lbl-ncphone"></label><input id="ncPhone" style="width:100%;padding:5px 0 9px;border:none;font-size:15px;outline:none;background:transparent" placeholder="+998 90 000 00 00" inputmode="tel"></div>
+          </div>
+          <button class="btn btn-blue" onclick="saveNewClient()" id="btn-saveclient"></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PRODUCT SEARCH (for sale rows) -->
+<div class="sheet-bg" id="productSearchBg">
+  <div class="sheet" style="max-height:70vh">
+    <div class="sh"></div>
+    <div class="shdr"><div class="st" id="sh-prodsearch"></div><button style="background:none;border:none;font-size:20px;cursor:pointer;color:#8e8e93" onclick="closeProdSearch()">✕</button></div>
+    <div style="padding:0 14px 16px">
+      <div style="background:#f2f2f7;border-radius:10px;padding:7px 12px;display:flex;align-items:center;gap:8px;margin-bottom:10px">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8e8e93" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input id="prodSearchSale" style="border:none;background:transparent;outline:none;font-size:14px;width:100%" oninput="filterProdSearch()">
+      </div>
+      <div id="prodSearchResults"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ADD/EDIT PRODUCT -->
+<div class="sheet-bg" id="sheetBg">
+  <div class="sheet">
+    <div class="sh"></div>
+    <div class="shdr"><div class="st" id="sheetTitle"></div><button style="background:none;border:none;font-size:20px;cursor:pointer;color:#8e8e93" onclick="closeAllSheets()">✕</button></div>
+    <div class="sbdy">
+      <div class="pu" id="photoUpload" onclick="document.getElementById('photoInput').click()">
+        <div style="font-size:26px">📷</div>
+        <div style="font-size:13px;font-weight:600;color:#007aff" id="txt-addphoto"></div>
+        <div style="font-size:11px;color:#8e8e93" id="txt-tapselect"></div>
+      </div>
+      <input type="file" id="photoInput" accept="image/*" onchange="handlePhoto(this)">
+      <div class="fs">
+        <div class="fi"><label id="lbl-fname"></label><input id="fName" placeholder="..."></div>
+        <div class="fi"><label>SKU</label><input id="fSku" placeholder="DIV-001" oninput="checkSku()"></div>
+        <div id="skuError" style="padding:3px 14px 7px;font-size:12px;color:#ff3b30;background:#fff;display:none"></div>
+        <div class="fi"><label id="lbl-fcat"></label>
+          <select id="fCat">
+            <option>Диваны и кресла</option><option>Кровати и матрасы</option>
+            <option>Столы и стулья</option><option>Шкафы и полки</option>
+            <option>Тумбы и комоды</option><option>Другое</option>
+          </select>
+        </div>
+        <div class="fr2">
+          <div class="fi"><label id="lbl-fcost"></label><input id="fCost" type="number" min="0" placeholder="0" inputmode="numeric"></div>
+          <div class="fi"><label id="lbl-fprice"></label><input id="fPrice" type="number" min="0" placeholder="0" inputmode="numeric"></div>
+        </div>
+        <div class="fi"><label id="lbl-fdesc"></label><textarea id="fDesc" placeholder="..."></textarea></div>
+      </div>
+      <p style="font-size:11px;color:#8e8e93;margin:4px 0 8px 4px" id="txt-qtynote"></p>
+    </div>
+    <div class="sact">
+      <button class="btn btn-cancel" onclick="closeAllSheets()" id="btn-cancel"></button>
+      <button class="btn btn-blue" onclick="saveProduct()" id="btn-saveproduct"></button>
+    </div>
+  </div>
+</div>
+
+<!-- PRODUCT DETAIL -->
+<div class="sheet-bg" id="prodDetailBg">
+  <div class="sheet">
+    <div class="sh"></div>
+    <div class="shdr"><div class="st" id="sh-proddetail"></div><button style="background:none;border:none;font-size:20px;cursor:pointer;color:#8e8e93" onclick="closeAllSheets()">✕</button></div>
+    <div class="sbdy" id="prodDetailBody" style="padding-bottom:24px"></div>
+  </div>
+</div>
+
+<!-- ANALYTICS PIN -->
+<div class="sheet-bg" id="analyticsPinBg">
+  <div class="sheet" style="max-height:72vh">
+    <div class="sh"></div>
+    <div class="shdr"><div class="st" id="sh-analyticspin"></div><button style="background:none;border:none;font-size:20px;cursor:pointer;color:#8e8e93" onclick="closeAllSheets()">✕</button></div>
+    <div class="sbdy">
+      <p style="font-size:12px;color:#8e8e93;text-align:center;margin:8px 0 0" id="txt-enterpin"></p>
+      <div class="pin-dots">
+        <div class="pin-dot" id="apd0"></div><div class="pin-dot" id="apd1"></div>
+        <div class="pin-dot" id="apd2"></div><div class="pin-dot" id="apd3"></div>
+      </div>
+      <p style="font-size:12px;color:#ff3b30;text-align:center;min-height:16px;margin-bottom:6px" id="aPinError"></p>
+      <div class="pin-grid">
+        <button class="pin-btn" onclick="aPinPress('1')">1</button><button class="pin-btn" onclick="aPinPress('2')">2</button><button class="pin-btn" onclick="aPinPress('3')">3</button>
+        <button class="pin-btn" onclick="aPinPress('4')">4</button><button class="pin-btn" onclick="aPinPress('5')">5</button><button class="pin-btn" onclick="aPinPress('6')">6</button>
+        <button class="pin-btn" onclick="aPinPress('7')">7</button><button class="pin-btn" onclick="aPinPress('8')">8</button><button class="pin-btn" onclick="aPinPress('9')">9</button>
+        <button class="pin-btn pin-del" onclick="aPinBack()">⌫</button><button class="pin-btn" onclick="aPinPress('0')">0</button><button class="pin-btn pin-del" onclick="closeAllSheets()">✕</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- BY PRODUCT MODAL (full modal, 78vh, with category filter) -->
+<div class="modal-overlay" id="byProductModal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <span class="modal-title" id="modal-byproduct-title"></span>
+      <button class="modal-close" onclick="closeByProductModal()">✕</button>
+    </div>
+    <div class="modal-cat-bar" id="modalCatBar"></div>
+    <div class="modal-body" id="modalProdList"></div>
+  </div>
+</div>
+
+<!-- REPORT SHEET -->
+<div class="sheet-bg" id="reportSheetBg">
+  <div class="sheet" style="max-height:88vh">
+    <div class="sh"></div>
+    <div class="shdr">
+      <div class="st" id="sh-report"></div>
+      <button style="background:none;border:none;font-size:20px;cursor:pointer;color:#8e8e93" onclick="closeSheet('reportSheetBg')">✕</button>
+    </div>
+    <div class="sbdy" style="padding-bottom:24px">
+      <div class="rpt-form">
+        <div class="rpt-fi">
+          <label id="lbl-rptperiod"></label>
+          <select id="rptPeriod" onchange="onReportPeriodChange()">
+            <option value="daily" id="rpt-daily"></option>
+            <option value="monthly" id="rpt-monthly"></option>
+            <option value="annually" id="rpt-annually"></option>
+          </select>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div class="rpt-fi">
+            <label id="lbl-rptfrom"></label>
+            <input type="date" id="rptFrom" onchange="renderReportResults()">
+          </div>
+          <div class="rpt-fi">
+            <label id="lbl-rptto"></label>
+            <input type="date" id="rptTo" onchange="renderReportResults()">
+          </div>
+        </div>
+        <div class="rpt-fi">
+          <label id="lbl-rptworker"></label>
+          <select id="rptWorker" onchange="renderReportResults()"></select>
+        </div>
+      </div>
+      <!-- Report export buttons -->
+      <div class="export-btn-row" style="padding:0 14px;margin-bottom:12px">
+        <button class="btn" style="background:#ff3b30;color:#fff;font-size:13px" onclick="exportReportPDF()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          PDF
+        </button>
+        <button class="btn btn-green" style="font-size:13px" onclick="exportReportExcel()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+          Excel
+        </button>
+      </div>
+      <div id="reportResults" style="padding:0 14px"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+var products=[];
+var movements=[];
+var clients=[];
+var stores=[];
+var warehouses=[];
+var suppliers=[];
+var nextStoreId=1,nextWarehouseId=1,nextSupplierId=1;
+var workers=[{id:1,name:'Владелец',role:'owner',pin:'1111',perms:{dashboard:1,products:1,stock:1,analytics:1,settings:1,dbconfig:0}},{id:2,name:'Tech Support',role:'support',pin:'0000',perms:{dashboard:1,products:1,stock:1,analytics:1,settings:1,dbconfig:1}}];
+var currentWorker=null,selectedClientId=null,activeSearchRowEl=null;
+var activeStoreId=null,activeWhId=null;
+function setActiveLocation(){
+  var sIds=userStoreIds(currentWorker),wIds=userWhIds(currentWorker);
+  activeStoreId=sIds.length?sIds[0]:null;
+  activeWhId=wIds.length?wIds[0]:null;
+}
+// ---- TELEGRAM AUTO-LOGIN + ACCESS CONTROL ----
+function loginAs(w){
+  if(!w)return;
+  currentWorker=w;setActiveLocation();
+  analyticsUnlocked=ANALYTICS_ROLES.indexOf(w.role)!==-1;
+  updateHeader();updateNav();closeAllSheets();renderStock();
+  if(gel('analytics')&&gel('analytics').classList.contains('active'))renderAnalyticsPage();
+}
+function tryTelegramAutoLogin(){
+  // Only relevant when opened inside Telegram
+  if(!tgUserId)return;
+  if(currentWorker)return; // already logged in
+  var match=workers.find(function(w){return w.tgChatId&&String(w.tgChatId)===String(tgUserId);});
+  if(match){loginAs(match);return;}
+  // No matching user
+  if(tgRestrictAccess){showAccessDenied();}
+}
+function showAccessDenied(){
+  var el=gel('accessDeniedScreen');
+  if(el){gel('adTgId').textContent='ID: '+(tgUserId||'—');el.style.display='flex';}
+}
+var editId=null,nextProdId=1,nextWorkerId=3,nextClientId=1;
+var pendingPhoto='',currentTab='store',activeCat='all',stockFilter='all';
+var pinBuffer='',pinTarget=null,aPinBuffer='',analyticsUnlocked=false;
+var currency='usd',exchangeRate=12700,lang='ru';
+var businessName='';
+var businessType='electronics';
+var companyName='';
+var _confirmCb=null;
+var currentReportType='sales';
+var byProductCat='all';
+var byProductCatList=['all'];
+
+var ROLE_COLORS={owner:'#007aff',director:'#34c759',manager:'#ff9f0a',seller:'#ff3b30',keeper:'#00c7be',accountant:'#5856d6',support:'#af52de',other:'#8e8e93'};
+var ANALYTICS_ROLES=['owner','director','manager'];
+var SUPPORT_ROLES=['support'];
+
+var TR={
+  ru:{subtitle:'Склад мебели',overview:'Обзор',products:'Товары',units:'Единиц на складе',thismonth:'Этот месяц',revenue:'Выручка',sold:'Продано единиц',topsellers:'Топ продавцы месяца',topitems:'Топ товары месяца',addproduct:'+ Добавить товар',store:'Магазин',warehouse:'Склад',loginwall:'Войдите в систему чтобы открыть раздел движений',loginbtn:'Войти',movtype:'Тип движения',type:'Тип',optsale:'Продажа',optarrival:'Приход (закупка)',opttostore:'Перемещение: склад → магазин',opttowh:'Перемещение: магазин → склад',client:'Клиент',notselected:'Не выбран',goods:'Товары',addmore:'+ Добавить товар',emptycart:'Корзина пуста',emptycarthint:'Нажмите кнопку ниже для выбора товара',positions:'Кол-во позиций:',total:'Итого:',product:'Товар',qty:'Количество',save:'Записать',history:'История',analyticslock:'Аналитика доступна только для\nВладельца, Директора, Менеджера',enteranalytics:'Войти в аналитику',worker:'Сотрудник',showresults:'Показать результаты',allworkers:'Все сотрудники',totals:'Итого',profit:'Прибыль',margin:'Маржа',asold:'Продано',byproduct:'По товарам',reports:'Отчёты',salesreport:'Отчёт по продажам',salesreportsub:'Ежедневно, ежемесячно, ежегодно',purchasereport:'Отчёт по закупкам',purchasereportsub:'Ежедневно, ежемесячно, ежегодно',period:'Период',daily:'Ежедневно',monthly:'Ежемесячно',annually:'Ежегодно',datefrom:'Дата с',dateto:'Дата по',rptworker:'Сотрудник',settings:'Настройки',language:'Язык',interfacelang:'Язык интерфейса',currlabel:'Валюта',currtype:'Тип валюты',ratebox:'1 доллар = (сум)',loginsh:'Вход в систему',selectuser:'Выберите пользователя или добавьте нового',addworker:'+ Добавить пользователя',wname:'Имя',wrole:'Роль',back:'Назад',savew:'Сохранить',enterpin:'Введите PIN владельца / директора / менеджера',clientpicker:'Выбор клиента',prodsearch:'Поиск товара',proddetail:'Информация о товаре',analyticspin:'Доступ к аналитике',addphoto:'Добавить фото',tapselect:'Нажмите для выбора',fname:'Название',fcat:'Категория',fcost:'Себестоимость',fprice:'Цена продажи',fdesc:'Описание (необяз.)',qtynote:'Количество изменяется только через «Движение»',cancel:'Отмена',saveproduct:'Сохранить',newproduct:'Новый товар',editproduct:'Редактировать товар',skuerror:'⚠ Этот SKU уже существует',nosales:'Нет продаж в этом месяце',noproducts:'Нет товаров',nomovements:'Нет движений',nodata:'Нет данных',notfound:'Не найдено',noavail:'Нет в наличии',instore:'Магазин',inwh:'Склад',pinprompt:'Введите PIN-код',home:'Главная',movement:'Движение',analytics:'Аналитика',all:'Все',role_owner:'Владелец',role_director:'Директор',role_manager:'Менеджер',role_seller:'Продавец',role_accountant:'Бухгалтер',role_keeper:'Кладовщик',role_other:'Другой',role_support:'Тех. поддержка',mov_sale:'Продажа',mov_arrival:'Приход',mov_tostore:'→ Магазин',mov_towh:'→ Склад',sellprice:'Цена продажи',desc:'Описание',note:'Заметка',newclient:'+ Новый клиент',phone:'Телефон',sf_all:'Все',sf_in:'В наличии',sf_out:'Нет в наличии',sellFrom:'Продать из',fromStore:'Из магазина',fromWh:'Со склада',fromBoth:'Из обоих',byproductdetail:'Детализация по товарам',date:'Дата',name:'Название',amount:'Сумма',qty2:'Кол-во',cost2:'Себестоимость',allworkers2:'Все сотрудники',exportpdf:'Экспорт PDF',exportexcel:'Экспорт Excel',rptTotal:'Итого',rptItems:'Позиций'},
+  uz:{subtitle:'Mebel ombori',overview:'Umumiy',products:'Mahsulotlar',units:'Ombordagi birliklar',thismonth:'Bu oy',revenue:'Tushum',sold:'Sotilgan',topsellers:'Oy eng yaxshi sotuvchilari',topitems:'Oy eng ko\'p sotilgan',addproduct:'+ Mahsulot qo\'shish',store:'Do\'kon',warehouse:'Ombor',loginwall:'Tizimga kiring',loginbtn:'Kirish',movtype:'Harakat turi',type:'Tur',optsale:'Sotuv',optarrival:'Kirim',opttostore:'Ombor → Do\'kon',opttowh:'Do\'kon → Ombor',client:'Mijoz',notselected:'Tanlanmagan',goods:'Tovarlar',addmore:'+ Tovar qo\'shish',emptycart:'Savat bo\'sh',emptycarthint:'Tovar tanlash uchun bosing',positions:'Pozitsiyalar:',total:'Jami:',product:'Tovar',qty:'Miqdor',save:'Saqlash',history:'Tarix',analyticslock:'Tahlil faqat Egasi / Direktor / Menejer uchun',enteranalytics:'Tahlilga kirish',worker:'Xodim',showresults:'Natijalar',allworkers:'Barchasi',totals:'Jami',profit:'Foyda',margin:'Marja',asold:'Sotilgan',byproduct:'Mahsulotlar bo\'yicha',reports:'Hisobotlar',salesreport:'Sotuv hisoboti',salesreportsub:'Kunlik, oylik, yillik',purchasereport:'Xarid hisoboti',purchasereportsub:'Kunlik, oylik, yillik',period:'Davr',daily:'Kunlik',monthly:'Oylik',annually:'Yillik',datefrom:'Dan',dateto:'Gacha',rptworker:'Xodim',settings:'Sozlamalar',language:'Til',interfacelang:'Interfeys tili',currlabel:'Valyuta',currtype:'Valyuta turi',ratebox:'1 dollar = (so\'m)',loginsh:'Kirish',selectuser:'Foydalanuvchini tanlang',addworker:'+ Foydalanuvchi',wname:'Ism',wrole:'Lavozim',back:'Orqaga',savew:'Saqlash',enterpin:'PIN kiriting',clientpicker:'Mijoz tanlash',prodsearch:'Tovar qidirish',proddetail:'Tovar haqida',analyticspin:'Tahlilga kirish',addphoto:'Rasm qo\'shish',tapselect:'Bosing',fname:'Nomi',fcat:'Kategoriya',fcost:'Tan narxi',fprice:'Sotuv narxi',fdesc:'Tavsif',qtynote:'Miqdor faqat Harakat orqali',cancel:'Bekor',saveproduct:'Saqlash',newproduct:'Yangi mahsulot',editproduct:'Tahrirlash',skuerror:'⚠ Bu SKU mavjud',nosales:'Sotuv yo\'q',noproducts:'Mahsulot yo\'q',nomovements:'Harakat yo\'q',nodata:'Ma\'lumot yo\'q',notfound:'Topilmadi',noavail:'Mavjud emas',instore:'Do\'kon',inwh:'Ombor',pinprompt:'PIN kiriting',home:'Asosiy',movement:'Harakat',analytics:'Tahlil',all:'Barchasi',role_owner:'Egasi',role_director:'Direktor',role_manager:'Menejer',role_seller:'Sotuvchi',role_accountant:'Buxgalter',role_keeper:'Omborchi',role_other:'Boshqa',role_support:'Tex. yordam',mov_sale:'Sotuv',mov_arrival:'Kirim',mov_tostore:'→ Do\'kon',mov_towh:'→ Ombor',sellprice:'Sotuv narxi',desc:'Tavsif',note:'Izoh',newclient:'+ Yangi mijoz',phone:'Telefon',sf_all:'Barchasi',sf_in:'Mavjud',sf_out:'Mavjud emas',sellFrom:'Qayerdan sotish',fromStore:'Do\'kondan',fromWh:'Ombordan',fromBoth:'Ikkalasidan',byproductdetail:'Mahsulotlar bo\'yicha',date:'Sana',name:'Nomi',amount:'Summa',qty2:'Miqdor',cost2:'Tan narxi',allworkers2:'Barchasi',exportpdf:'PDF eksport',exportexcel:'Excel eksport',rptTotal:'Jami',rptItems:'Pozitsiya',nodata:'Ma\'lumot yo\'q'}
+};
+
+function gel(id){return document.getElementById(id);}
+
+// ---- TELEGRAM MINI APP INTEGRATION ----
+var TG=null;
+var tgUserId=null;          // Telegram user ID of whoever opened the app
+var tgRestrictAccess=false; // If true, only users with a registered Telegram ID can enter
+function initTelegram(){
+  try{
+    if(window.Telegram&&window.Telegram.WebApp){
+      TG=window.Telegram.WebApp;
+      TG.ready();
+      TG.expand();
+      // Capture the Telegram user ID (identifies who opened the app)
+      try{if(TG.initDataUnsafe&&TG.initDataUnsafe.user)tgUserId=String(TG.initDataUnsafe.user.id);}catch(e){}
+      // Apply Telegram theme colors to CSS variables
+      applyTgTheme();
+      // React to theme changes (user switches dark/light in Telegram)
+      TG.onEvent('themeChanged',applyTgTheme);
+      // Set header color to match
+      try{TG.setHeaderColor('secondary_bg_color');}catch(e){}
+      try{TG.setBackgroundColor('bg_color');}catch(e){}
+      // Disable vertical swipe-to-close so scrolling works
+      try{TG.disableVerticalSwipes();}catch(e){}
+    }
+  }catch(e){console.warn('Telegram init skipped:',e);}
+}
+function applyTgTheme(){
+  if(!TG)return;
+  var tp=TG.themeParams||{};
+  var root=document.documentElement.style;
+  // Map Telegram theme params to our CSS variables
+  if(tp.bg_color)root.setProperty('--tg-bg',tp.secondary_bg_color||tp.bg_color);
+  if(tp.bg_color)root.setProperty('--tg-card',tp.bg_color);
+  if(tp.text_color)root.setProperty('--tg-text',tp.text_color);
+  if(tp.hint_color)root.setProperty('--tg-hint',tp.hint_color);
+  if(tp.button_color)root.setProperty('--tg-accent',tp.button_color);
+  // Detect dark mode and adjust card/border styling
+  var isDark=TG.colorScheme==='dark';
+  document.body.classList.toggle('tg-dark',isDark);
+}
+
+function t(k){return(TR[lang]&&TR[lang][k])||TR.ru[k]||k;}
+function roleLabel(r){return t('role_'+r)||r;}
+function fmt(v){if(currency==='usd')return '$'+Math.round(v).toLocaleString('en-US');return Math.round(v*exchangeRate).toLocaleString('ru-RU')+' сум';}
+function fmtUsd(v){return '$'+Math.round(v).toLocaleString('en-US');}
+function currLabel(){return currency==='usd'?'USD ($)':'UZS (сум)';}
+
+// ===================================================================
+// RBAC + Individual Permissions
+// Modules: dashboard, products, stock, analytics, reports,
+//          customers, finances, users, settings, dbconfig
+// ===================================================================
+var PERM_MODULES=['dashboard','products','stock','stores','warehouses','analytics','reports','customers','finances','users','settings','dbconfig'];
+function defaultPerms(role){
+  switch(role){
+    case'owner':    return{dashboard:1,products:1,stock:1,stores:1,warehouses:1,analytics:1,reports:1,customers:1,finances:1,users:1,settings:1,dbconfig:0};
+    case'director': return{dashboard:1,products:1,stock:1,stores:1,warehouses:1,analytics:1,reports:1,customers:1,finances:1,users:0,settings:1,dbconfig:0};
+    case'manager':  return{dashboard:1,products:1,stock:1,stores:1,warehouses:1,analytics:1,reports:1,customers:1,finances:0,users:0,settings:0,dbconfig:0};
+    case'seller':   return{dashboard:1,products:0,stock:1,stores:0,warehouses:0,analytics:0,reports:0,customers:1,finances:0,users:0,settings:0,dbconfig:0};
+    case'keeper':   return{dashboard:1,products:1,stock:1,stores:0,warehouses:1,analytics:0,reports:0,customers:0,finances:0,users:0,settings:0,dbconfig:0};
+    case'accountant':return{dashboard:1,products:0,stock:0,stores:0,warehouses:0,analytics:1,reports:1,customers:0,finances:1,users:0,settings:0,dbconfig:0};
+    case'support':  return{dashboard:1,products:1,stock:1,stores:1,warehouses:1,analytics:1,reports:1,customers:1,finances:1,users:1,settings:1,dbconfig:1};
+    default:        return{dashboard:1,products:0,stock:0,stores:0,warehouses:0,analytics:0,reports:0,customers:0,finances:0,users:0,settings:0,dbconfig:0};
+  }
+}
+// Roles allowed to manage the permissions panel
+var PERM_ADMIN_ROLES=['owner','director','support'];
+// Only these roles can CREATE users
+var USER_CREATE_ROLES=['owner'];
+function hasAccess(page){if(!currentWorker)return page==='dashboard';var p=currentWorker.perms||defaultPerms(currentWorker.role);return!!p[page];}
+function canManageUsers(){return currentWorker&&USER_CREATE_ROLES.indexOf(currentWorker.role)!==-1;}
+function canManagePerms(){return currentWorker&&PERM_ADMIN_ROLES.indexOf(currentWorker.role)!==-1;}
+function isSystemUser(w){return w&&w.role==='support';}
+
+// ===================================================================
+// STORES / WAREHOUSES — multi-branch helpers + object access control
+// ===================================================================
+// Roles with full access to all objects (ignore object binding)
+var ALL_OBJECTS_ROLES=['owner','support'];
+function activeStores(){return stores.filter(function(s){return s.status!=='archived';});}
+function activeWarehouses(){return warehouses.filter(function(w){return w.status!=='archived';});}
+// Stores a given user may access
+function userStoreIds(w){
+  if(!w)return [];
+  if(ALL_OBJECTS_ROLES.indexOf(w.role)!==-1)return activeStores().map(function(s){return s.id;});
+  var ids=(w.storeIds||[]).slice();
+  return ids.length?ids:activeStores().map(function(s){return s.id;}); // unassigned = all (back-compat)
+}
+function userWhIds(w){
+  if(!w)return [];
+  if(ALL_OBJECTS_ROLES.indexOf(w.role)!==-1)return activeWarehouses().map(function(x){return x.id;});
+  var ids=(w.whIds||[]).slice();
+  return ids.length?ids:activeWarehouses().map(function(x){return x.id;});
+}
+function canAccessStore(id){return userStoreIds(currentWorker).indexOf(Number(id))!==-1;}
+function canAccessWh(id){return userWhIds(currentWorker).indexOf(Number(id))!==-1;}
+function storeName(id){var s=stores.find(function(x){return x.id===Number(id);});return s?s.name:'—';}
+function whName(id){var w=warehouses.find(function(x){return x.id===Number(id);});return w?w.name:'—';}
+function canManageObjects(){return currentWorker&&['owner','director','support'].indexOf(currentWorker.role)!==-1;}
+// Object-level access: can the current user see this movement (by its store/warehouse)?
+function canSeeMovement(m){
+  if(!currentWorker)return false;
+  if(ALL_OBJECTS_ROLES.indexOf(currentWorker.role)!==-1)return true;
+  if(!m.storeId&&!m.whId)return true; // legacy movements without branch info
+  var sIds=userStoreIds(currentWorker),wIds=userWhIds(currentWorker);
+  if(m.storeId&&sIds.indexOf(Number(m.storeId))!==-1)return true;
+  if(m.whId&&wIds.indexOf(Number(m.whId))!==-1)return true;
+  // Director/manager with explicit assignment see only assigned; if unassigned, see all
+  if((currentWorker.storeIds||[]).length===0&&(currentWorker.whIds||[]).length===0)return true;
+  return false;
+}
+// Ensure at least one default store + warehouse exists (migration from single-location)
+function ensureDefaultObjects(){
+  if(!stores.length){stores.push({id:nextStoreId++,name:lang==='uz'?'Do\'kon №1':'Магазин №1',address:'',phone:'',managerId:null,status:'active',createdAt:new Date().toISOString()});}
+  if(!warehouses.length){warehouses.push({id:nextWarehouseId++,name:lang==='uz'?'Ombor №1':'Склад №1',address:'',managerId:null,status:'active',createdAt:new Date().toISOString()});}
+}
+
+function getGreeting(){var h=new Date().getHours();if(h<6)return lang==='uz'?'Xayrli tun':'Доброй ночи';if(h<12)return lang==='uz'?'Xayrli tong':'Доброе утро';if(h<18)return lang==='uz'?'Xayrli kun':'Добрый день';return lang==='uz'?'Xayrli oqshom':'Добрый вечер';}
+function getBusinessName(){return businessName||(lang==='uz'?'Do\'kon':'Мой магазин');}
+function catEmoji(c){return({'Диваны и кресла':'🛋️','Кровати и матрасы':'🛏️','Столы и стулья':'🪑','Шкафы и полки':'🗄️','Тумбы и комоды':'🗂️','Другое':'📦'}[c]||'📦');}
+function calcMargin(p){return p.price>0?Math.round((p.price-p.cost)/p.price*100):0;}
+function thisMonth(){var n=new Date();return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0');}
+function todayStr(){return new Date().toISOString().split('T')[0];}
+function imgEl(p,size,radius){size=size||48;radius=radius||12;if(p.photo)return'<div style="width:'+size+'px;height:'+size+'px;border-radius:'+radius+'px;overflow:hidden;flex-shrink:0"><img src="'+p.photo+'" style="width:100%;height:100%;object-fit:cover"></div>';return'<div style="width:'+size+'px;height:'+size+'px;border-radius:'+radius+'px;background:#f2f2f7;display:flex;align-items:center;justify-content:center;font-size:'+Math.round(size*.42)+'px;flex-shrink:0">'+catEmoji(p.cat)+'</div>';}
+
+// ---- CONFIRM ----
+function showConfirm(title,msg,yesText,noText,cb){
+  gel('confirmTitle').textContent=title;
+  gel('confirmMsg').textContent=msg;
+  gel('confirmYes').textContent=yesText||(lang==='uz'?'Ha':'Да');
+  gel('confirmNo').textContent=noText||(lang==='uz'?'Bekor':'Отмена');
+  gel('confirmYes').style.display=cb?'flex':'none';
+  _confirmCb=cb||null;
+  gel('confirmBg').classList.add('open');
+}
+function resolveConfirm(val){
+  gel('confirmBg').classList.remove('open');
+  if(val&&_confirmCb){_confirmCb();}_confirmCb=null;
+}
+
+// ---- TOAST + LOCK SCREEN (replaces alert) ----
+function showToast(msg,type){
+  var wrap=gel('toastWrap');if(!wrap)return;
+  var el=document.createElement('div');
+  el.className='toast'+(type?' '+type:'');
+  el.textContent=msg;
+  wrap.appendChild(el);
+  requestAnimationFrame(function(){el.classList.add('show');});
+  setTimeout(function(){el.classList.remove('show');setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el);},350);},3200);
+}
+// Unified access-denied screen for permission failures
+function showLockScreen(msg){
+  gel('lockTitle').textContent=lang==='uz'?'🔒 Kirish yopiq':'🔒 Доступ закрыт';
+  gel('lockMsg').textContent=msg||(lang==='uz'?'Iltimos, administratorga murojaat qiling.':'Пожалуйста, обратитесь к администратору.');
+  gel('lockOk').textContent=lang==='uz'?'Tushunarli':'Понятно';
+  gel('lockModal').classList.add('show');
+}
+
+// ---- SHEETS ----
+function closeAllSheets(){document.querySelectorAll('.sheet-bg,.modal-overlay').forEach(function(el){el.classList.remove('open');});}
+function closeSheet(id){gel(id).classList.remove('open');}
+
+function refreshPage(){
+  var active=document.querySelector('.page.active');
+  if(!active)return;
+  showPage(active.id,document.querySelector('nav button.active'));
+}
+
+// ---- LANG / CURRENCY ----
+function applyLang(){
+  var s=function(id,k){var e=gel(id);if(e)e.textContent=t(k);};
+  var s2=function(id,txt){var e=gel(id);if(e)e.textContent=txt;};
+  s('hSubtitle','subtitle');s('nav-home','home');s('nav-products','products');s('nav-movement','movement');s('nav-analytics','analytics');
+  s('sl-overview','overview');s('lbl-products','products');s('lbl-units','units');
+  s('sl-thismonth','thismonth');s('ml-revenue','revenue');s('ml-sold','sold');
+  s('sl-topsellers','topsellers');s('sl-topitems','topitems');
+  s('btn-addproduct','addproduct');s('tab-store','store');s('tab-warehouse','warehouse');
+  s('sf-all','sf_all');s('sf-in','sf_in');s('sf-out','sf_out');
+  gel('prodSearch').placeholder=lang==='uz'?'Nomi yoki SKU...':'Поиск по названию или SKU...';
+  s('txt-loginwall','loginwall');s('btn-loginwall','loginbtn');
+  s('sl-movtype','movtype');s('lbl-type','type');
+  s('opt-sale','optsale');s('opt-arrival','optarrival');s('opt-tostore','opttostore');s('opt-towh','opttowh');
+  s('sl-client','client');s('lbl-client','client');
+  if(!selectedClientId){var sc=gel('selectedClientName');if(sc)sc.textContent=t('notselected');}
+  s('sl-goods','goods');s('btn-addmore','addmore');s('btn-firstproduct','addmore');
+  s('txt-positions','positions');s('txt-total','total');s('txt-emptycart','emptycart');s('txt-emptycarthint','emptycarthint');
+  s('btn-save','save');s('sl-history','history');
+  s('txt-analyticslock','analyticslock');s('btn-enteranalytics','enteranalytics');
+  s('sl-worker','worker');s('lbl-showresults','showresults');
+  s('sl-totals','totals');s('albl-revenue','revenue');s('albl-profit','profit');s('albl-margin','margin');s('albl-sold','asold');
+  s('sl-byproduct','byproduct');s('sl-reports','reports');
+  s('btn-byproduct-text','byproduct');
+  s('rpt-sales-title','salesreport');s('rpt-sales-sub','salesreportsub');
+  s('rpt-purchase-title','purchasereport');s('rpt-purchase-sub','purchasereportsub');
+  s('sh-settings','settings');s('sl-language','language');s('lbl-interfacelang','interfacelang');
+  s('sl-bizname',lang==='uz'?'NOMI':'НАЗВАНИЕ');
+  s('lbl-bizname',lang==='uz'?'Do\'kon nomi':'Название магазина');
+  s('sl-currency','currlabel');s('lbl-currencytype','currtype');s('lbl-ratebox','ratebox');
+  s('sh-login','loginsh');s('txt-selectuser','selectuser');
+  s('lbl-wname','wname');s('lbl-wrole','wrole');s('pinPromptMsg','pinprompt');s('btn-savew','savew');
+  // Users & Permissions panel labels
+  var ru=lang==='ru';
+  s2('sl-usersperms',ru?'ПОЛЬЗОВАТЕЛИ И ПРАВА':'FOYDALANUVCHILAR');
+  s2('lbl-usersperms',ru?'Пользователи и права доступа':'Foydalanuvchilar va ruxsatlar');
+  s2('sl-objects',ru?'МАГАЗИНЫ И СКЛАДЫ':'DO\'KON VA OMBORLAR');
+  s2('lbl-stores-menu',ru?'Магазины':'Do\'konlar');
+  s2('lbl-wh-menu',ru?'Склады':'Omborlar');
+  s2('sh-storespanel',ru?'🏪 Магазины':'🏪 Do\'konlar');
+  s2('sh-whpanel',ru?'🏭 Склады':'🏭 Omborlar');
+  s2('lbl-addstore',ru?'Добавить магазин':'Do\'kon qo\'shish');
+  s2('lbl-addwh',ru?'Добавить склад':'Ombor qo\'shish');
+  s2('sl-allstores',ru?'ВСЕ МАГАЗИНЫ':'BARCHA DO\'KONLAR');
+  s2('sl-allwh',ru?'ВСЕ СКЛАДЫ':'BARCHA OMBORLAR');
+  s2('sl-storedata',ru?'ДАННЫЕ МАГАЗИНА':'DO\'KON MA\'LUMOTLARI');
+  s2('sl-whdata',ru?'ДАННЫЕ СКЛАДА':'OMBOR MA\'LUMOTLARI');
+  s2('sl-storebind',ru?'ДОСТУП К МАГАЗИНАМ':'DO\'KONLARGA RUXSAT');
+  s2('sl-whbind',ru?'ДОСТУП К СКЛАДАМ':'OMBORLARGA RUXSAT');
+  s2('sl-tgid',ru?'TELEGRAM ID':'TELEGRAM ID');
+  s2('lbl-tgid',ru?'Telegram ID (для автовхода)':'Telegram ID (avtokirish uchun)');
+  s2('sl-tgaccess',ru?'БЕЗОПАСНОСТЬ TELEGRAM':'TELEGRAM XAVFSIZLIGI');
+  s2('lbl-tgrestrict',ru?'Доступ только по Telegram ID':'Faqat Telegram ID bo\'yicha kirish');
+  s2('lbl-tgrestrict-hint',ru?'Если включено — войти смогут только пользователи с указанным Telegram ID. Остальным доступ запрещён.':'Yoqilgan bo\'lsa — faqat Telegram ID si ko\'rsatilgan foydalanuvchilar kira oladi.');
+  s2('ad-title',ru?'Доступ запрещён':'Kirish taqiqlangan');
+  s2('ad-msg',ru?'Ваш Telegram аккаунт не зарегистрирован в системе. Обратитесь к владельцу для получения доступа.':'Sizning Telegram akkauntingiz tizimda ro\'yxatdan o\'tmagan. Egasiga murojaat qiling.');
+  s2('sh-userspanel',ru?'Пользователи и права':'Foydalanuvchilar');
+  s2('lbl-adduser',ru?'Добавить пользователя':'Foydalanuvchi qo\'shish');
+  s2('sl-allusers',ru?'ВСЕ ПОЛЬЗОВАТЕЛИ':'BARCHA FOYDALANUVCHILAR');
+  s2('lbl-backusers',ru?'Назад':'Orqaga');
+  s2('lbl-backusers2',ru?'Назад':'Orqaga');
+  s2('sl-modaccess',ru?'ДОСТУП К РАЗДЕЛАМ':'BO\'LIMLARGA RUXSAT');
+  s2('lbl-saveperms',ru?'Сохранить':'Saqlash');
+  s2('sl-newuser',ru?'НОВЫЙ ПОЛЬЗОВАТЕЛЬ':'YANGI FOYDALANUVCHI');
+  s2('lbl-biztype',ru?'Тип бизнеса':'Biznes turi');
+  s2('lbl-biztype-custom',ru?'Свой тип бизнеса':'O\'z biznes turingiz');
+  s('role-owner','role_owner');s('role-director','role_director');s('role-manager','role_manager');s('role-seller','role_seller');s('role-accountant','role_accountant');s('role-keeper','role_keeper');s('role-other','role_other');
+  s('sh-clientpicker','clientpicker');gel('clientSearch').placeholder=lang==='uz'?'Mijoz qidirish...':'Поиск клиента...';
+  s('sh-prodsearch','prodsearch');gel('prodSearchSale').placeholder=lang==='uz'?'Nomi yoki SKU...':'Название или SKU...';
+  s('sh-proddetail','proddetail');s('sh-analyticspin','analyticspin');s('txt-enterpin','enterpin');
+  s('txt-addphoto','addphoto');s('txt-tapselect','tapselect');
+  s('lbl-fname','fname');s('lbl-fcat','fcat');s('lbl-fcost','fcost');s('lbl-fprice','fprice');s('lbl-fdesc','fdesc');s('txt-qtynote','qtynote');
+  s('btn-cancel','cancel');s('btn-saveproduct','saveproduct');s('skuError','skuerror');
+  s('btn-newclient','newclient');s('lbl-ncname','fname');s('lbl-ncphone','phone');s('btn-saveclient','savew');
+  // report sheet labels
+  s('lbl-rptperiod','period');s('lbl-rptfrom','datefrom');s('lbl-rptto','dateto');s('lbl-rptworker','rptworker');
+  s('rpt-daily','daily');s('rpt-monthly','monthly');s('rpt-annually','annually');
+  applyBizName();
+  updateHeader();
+}
+
+function openSettings(){
+  gel('settingsBg').classList.add('open');
+  var bi=gel('setBizName');
+  if(bi){bi.disabled=!(currentWorker&&(currentWorker.role==='owner'||currentWorker.role==='director'));}
+  var bt=gel('setBizType'),btc=gel('setBizTypeCustom');
+  var canEdit=currentWorker&&(currentWorker.role==='owner'||currentWorker.role==='director');
+  if(bt)bt.disabled=!canEdit;if(btc)btc.disabled=!canEdit;
+  // Users & Permissions section only for owner/director/support
+  var us=gel('settUsersSection');
+  if(us)us.style.display=canManagePerms()?'block':'none';
+  // Object counts
+  var sc=gel('storesCount');if(sc)sc.textContent=stores.filter(function(s){return s.status!=='archived';}).length+' / '+PLAN_MAX_STORES;
+  var wc=gel('whCount');if(wc)wc.textContent=warehouses.filter(function(w){return w.status!=='archived';}).length+' / '+PLAN_MAX_WH;
+  var tr=gel('tgRestrictToggle');if(tr)tr.checked=tgRestrictAccess;
+}
+function setLang(l,btn){lang=l;document.querySelectorAll('.toggle-group button[id^="lang"]').forEach(function(b){b.classList.remove('active');});btn.classList.add('active');gsPush('saveSetting',{key:'language',value:l});applyLang();renderDashboard();renderProductList();renderMvList();if(analyticsUnlocked)renderAnalytics();}
+function setCurrency(c,btn){currency=c;document.querySelectorAll('.toggle-group button[id^="cur"]').forEach(function(b){b.classList.remove('active');});btn.classList.add('active');gel('rateRow').style.display=c==='sum'?'grid':'none';gsPush('saveSetting',{key:'currency',value:c});renderDashboard();renderProductList();renderMvList();updateSaleTotals();if(analyticsUnlocked)renderAnalytics();}
+function saveRate(){exchangeRate=parseFloat(gel('exchangeRate').value)||12700;gsPush('saveSetting',{key:'exchangeRate',value:String(exchangeRate)});renderDashboard();renderMvList();updateSaleTotals();if(analyticsUnlocked)renderAnalytics();}
+function saveTgRestrict(){tgRestrictAccess=gel('tgRestrictToggle').checked;try{localStorage.setItem('sklad_tg_restrict',tgRestrictAccess?'1':'0');}catch(e){}gsPush('saveSetting',{key:'tgRestrictAccess',value:tgRestrictAccess?'1':'0'});}
+
+// ---- NAV ----
+function showPage(name,btn){
+  closeAllSheets();
+  if(!hasAccess(name)){showLockScreen();return;}
+  document.querySelectorAll('.page').forEach(function(p){p.classList.remove('active');});
+  document.querySelectorAll('nav button').forEach(function(b){b.classList.remove('active');});
+  gel(name).classList.add('active');if(btn)btn.classList.add('active');
+  if(name==='dashboard')renderDashboard();
+  if(name==='products')renderProducts();
+  if(name==='stock')renderStock();
+  if(name==='analytics')renderAnalyticsPage();
+}
+
+function updateNav(){
+  var btns=document.querySelectorAll('nav button[data-page]');
+  btns.forEach(function(b){
+    var pg=b.getAttribute('data-page');
+    b.style.display=hasAccess(pg)?'flex':'none';
+  });
+}
+function updateHeader(){
+  if(currentWorker){gel('hAvatar').textContent=currentWorker.name.charAt(0).toUpperCase();gel('hAvatar').style.background=ROLE_COLORS[currentWorker.role]||'#007aff';gel('hName').textContent=currentWorker.name;gel('hRole').textContent=roleLabel(currentWorker.role);}
+  else{gel('hAvatar').textContent='?';gel('hAvatar').style.background='#8e8e93';gel('hName').textContent=t('loginbtn');gel('hRole').textContent='—';}
+  // Show DB config button only for support role
+  var dbBtn=gel('btnDbConfig');
+  if(dbBtn)dbBtn.style.display=(currentWorker&&SUPPORT_ROLES.indexOf(currentWorker.role)!==-1)?'flex':'none';
+  applyBizName();
+}
+
+// ---- DASHBOARD ----
+function renderDashboard(){
+  gel('d-total').textContent=products.length;
+  gel('d-units').textContent=products.reduce(function(a,p){return a+(p.qtyStore||0)+(p.qtyWh||0);},0);
+  var m=thisMonth();
+  var mOut=movements.filter(function(mv){return mv.date.startsWith(m)&&mv.type==='out'&&canSeeMovement(mv);});
+  var mRev=mOut.reduce(function(a,mv){var p=products.find(function(x){return x.id===mv.productId;});return a+(mv.salePrice||(p?p.price:0))*mv.qty;},0);
+  gel('d-rev').textContent=fmt(mRev);
+  gel('d-sold').textContent=mOut.reduce(function(a,mv){return a+mv.qty;},0);
+  var sm={};mOut.forEach(function(mv){var sw=workers.find(function(x){return x.id===mv.workerId;});if(sw&&isSystemUser(sw))return;var p=products.find(function(x){return x.id===mv.productId;});sm[mv.workerId||0]=(sm[mv.workerId||0]||0)+(mv.salePrice||(p?p.price:0))*mv.qty;});
+  var topS=Object.entries(sm).sort(function(a,b){return b[1]-a[1];}).slice(0,3);
+  gel('topSellers').innerHTML=topS.length?topS.map(function(e,i){var w=workers.find(function(x){return x.id===parseInt(e[0]);})||{name:'?',role:'other'};return'<div class="top-item"><div class="rank-badge '+['r1','r2','r3'][i]+'">'+(i+1)+'</div><div style="width:30px;height:30px;border-radius:50%;background:'+(ROLE_COLORS[w.role]||'#8e8e93')+';display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;flex-shrink:0">'+w.name.charAt(0)+'</div><div class="top-info"><div class="top-name">'+w.name+'</div><div class="top-sub">'+roleLabel(w.role)+'</div></div><div class="top-val">'+fmt(e[1])+'</div></div>';}).join(''):'<div class="empty">'+(!gsConnected&&!movements.length?'📡 '+(lang==='uz'?'Ma\'lumotlar bazasi ulanmagan':'База данных не подключена'):t('nosales'))+'</div>';
+  var im={};mOut.forEach(function(mv){im[mv.productId]=(im[mv.productId]||0)+mv.qty;});
+  var topI=Object.entries(im).sort(function(a,b){return b[1]-a[1];}).slice(0,3);
+  gel('topItems').innerHTML=topI.length?topI.map(function(e,i){var p=products.find(function(x){return x.id===parseInt(e[0]);});if(!p)return'';return'<div class="top-item"><div class="rank-badge '+['r1','r2','r3'][i]+'">'+(i+1)+'</div>'+imgEl(p,30,8)+'<div class="top-info"><div class="top-name">'+p.name+'</div><div class="top-sub">SKU: '+p.sku+'</div></div><div class="top-val">'+e[1]+' шт</div></div>';}).join(''):'<div class="empty">'+(!gsConnected&&!movements.length?'📡 '+(lang==='uz'?'Ma\'lumotlar bazasi ulanmagan':'База данных не подключена'):t('nosales'))+'</div>';
+}
+
+// ---- PRODUCTS ----
+function renderProducts(){renderCatFilter();renderProductList();}
+function renderCatFilter(){
+  var cats=['all'].concat(Array.from(new Set(products.map(function(p){return p.cat;}))));
+  gel('catScroll').innerHTML=cats.map(function(c){return'<button class="cat-chip'+(activeCat===c?' active':'')+'" onclick="setCat(\''+c+'\',this)">'+(c==='all'?t('all'):c)+'</button>';}).join('');
+}
+function setCat(c,btn){activeCat=c;document.querySelectorAll('.cat-chip').forEach(function(b){b.classList.remove('active');});btn.classList.add('active');renderProductList();}
+function switchTab(tab,btn){currentTab=tab;document.querySelectorAll('.seg button').forEach(function(b){b.classList.remove('active');});btn.classList.add('active');renderProductList();}
+function setStockFilter(f,btn){stockFilter=f;document.querySelectorAll('.filter-chip').forEach(function(b){b.classList.remove('active');});btn.classList.add('active');renderProductList();}
+
+function renderProductList(){
+  var q=(gel('prodSearch').value||'').toLowerCase();
+  var list=products.filter(function(p){
+    var matchCat=activeCat==='all'||p.cat===activeCat;
+    var matchQ=!q||p.name.toLowerCase().indexOf(q)!==-1||(p.sku||'').toLowerCase().indexOf(q)!==-1;
+    var qty=currentTab==='store'?(p.qtyStore||0):(p.qtyWh||0);
+    var matchF=stockFilter==='all'||(stockFilter==='in'&&qty>0)||(stockFilter==='out'&&qty===0);
+    return matchCat&&matchQ&&matchF;
+  });
+  if(stockFilter==='all'){list.sort(function(a,b){var aOut=(a.qtyStore||0)+(a.qtyWh||0)===0?1:0;var bOut=(b.qtyStore||0)+(b.qtyWh||0)===0?1:0;return aOut-bOut;});}
+  var el=gel('productList');
+  if(!list.length){el.innerHTML='<div class="empty">'+t('noproducts')+'</div>';return;}
+  el.innerHTML=list.map(function(p){
+    var qty=currentTab==='store'?(p.qtyStore||0):(p.qtyWh||0);
+    var totalQty=(p.qtyStore||0)+(p.qtyWh||0);
+    var isOut=totalQty===0;
+    var fade=isOut&&stockFilter==='all'?'opacity:0.38;filter:grayscale(0.3);':'';
+    var stB=isOut?'<span class="badge b-red">'+t('noavail')+'</span>':'';
+    return'<div class="product-item" onclick="openProdDetail('+p.id+')" style="'+fade+'">'+imgEl(p)+'<div class="prod-info"><div class="prod-name">'+p.name+'</div><div class="prod-cat">'+p.cat+'</div><div class="prod-sku">SKU: '+p.sku+'</div><div class="prod-qty">'+t('instore')+': '+(p.qtyStore||0)+' · '+t('inwh')+': '+(p.qtyWh||0)+'</div></div><div class="prod-right"><div class="prod-price">'+fmt(p.price)+'</div>'+stB+'<div class="prod-actions" onclick="event.stopPropagation()"><button class="btn btn-sm btn-edit" onclick="openAddProduct('+p.id+')">✏️</button><button class="btn btn-sm btn-del" onclick="confirmDel('+p.id+')">🗑</button></div></div></div>';
+  }).join('');
+}
+
+function confirmDel(id){
+  var p=products.find(function(x){return x.id===id;});if(!p)return;
+  var total=(p.qtyStore||0)+(p.qtyWh||0);
+  var msg=total>0?(lang==='uz'?'Omborda '+total+' dona bor. Shunga qaramay o\'chirmoqchimisiz?':'В наличии ещё '+total+' шт. Вы действительно хотите удалить этот товар?'):(lang==='uz'?'«'+p.name+'» ni o\'chirmoqchimisiz?':'Удалить товар «'+p.name+'»? Это действие нельзя отменить.');
+  showConfirm(lang==='uz'?'Tasdiqlash':'Подтверждение',msg,lang==='uz'?'O\'chirish':'Удалить',lang==='uz'?'Bekor':'Отмена',function(){products=products.filter(function(x){return x.id!==id;});gsPush('deleteProduct',{id:id});cacheSave();renderProducts();});
+}
+
+function openProdDetail(id){
+  var p=products.find(function(x){return x.id===id;});if(!p)return;
+  var b='';
+  if(p.photo)b+='<img src="'+p.photo+'" style="width:100%;height:190px;object-fit:cover;border-radius:16px;margin-bottom:12px">';
+  else b+='<div style="width:100%;height:150px;border-radius:16px;background:#f2f2f7;display:flex;align-items:center;justify-content:center;font-size:54px;margin-bottom:12px">'+catEmoji(p.cat)+'</div>';
+  b+='<div style="font-size:17px;font-weight:700;margin-bottom:2px">'+p.name+'</div>';
+  b+='<div style="font-size:12px;color:#8e8e93;margin-bottom:12px">'+p.cat+' · SKU: '+p.sku+'</div>';
+  b+='<div style="background:#fff;border-radius:14px;overflow:hidden;margin-bottom:12px">';
+  b+='<div style="padding:14px;text-align:center;border-bottom:.5px solid #f2f2f7"><div style="font-size:20px;font-weight:700">'+fmt(p.price)+'</div><div style="font-size:11px;color:#8e8e93;margin-top:2px">'+t('sellprice')+'</div></div>';
+  b+='<div style="display:grid;grid-template-columns:1fr 1fr"><div style="padding:14px;border-right:.5px solid #f2f2f7;text-align:center"><div style="font-size:18px;font-weight:700">'+(p.qtyStore||0)+'</div><div style="font-size:11px;color:#8e8e93;margin-top:2px">'+t('instore')+'</div></div><div style="padding:14px;text-align:center"><div style="font-size:18px;font-weight:700">'+(p.qtyWh||0)+'</div><div style="font-size:11px;color:#8e8e93;margin-top:2px">'+t('inwh')+'</div></div></div></div>';
+  if(p.desc)b+='<div style="background:#fff;border-radius:14px;padding:14px;margin-bottom:12px"><div style="font-size:11px;color:#8e8e93;margin-bottom:4px">'+t('desc').toUpperCase()+'</div><div style="font-size:14px;line-height:1.5">'+p.desc+'</div></div>';
+  gel('prodDetailBody').innerHTML=b;
+  gel('prodDetailBg').classList.add('open');
+}
+
+function checkSku(){var sku=gel('fSku').value.trim();var e=gel('skuError');if(e)e.style.display=products.some(function(p){return p.sku===sku&&p.id!==editId;})?'block':'none';}
+function openAddProduct(id){
+  editId=id||null;pendingPhoto='';
+  var pu=gel('photoUpload');pu.className='pu';
+  pu.innerHTML='<div style="font-size:26px">📷</div><div style="font-size:13px;font-weight:600;color:#007aff">'+t('addphoto')+'</div><div style="font-size:11px;color:#8e8e93">'+t('tapselect')+'</div>';
+  gel('photoInput').value='';var e=gel('skuError');if(e)e.style.display='none';
+  if(id){var p=products.find(function(x){return x.id===id;});if(!p)return;gel('sheetTitle').textContent=t('editproduct');gel('fName').value=p.name;gel('fSku').value=p.sku||'';gel('fCat').value=p.cat;gel('fCost').value=p.cost||'';gel('fPrice').value=p.price||'';gel('fDesc').value=p.desc||'';if(p.photo){pendingPhoto=p.photo;pu.className='pu hp';pu.innerHTML='<img src="'+p.photo+'" alt=""><div style="text-align:center;padding:6px;font-size:12px;color:#007aff;cursor:pointer" onclick="gel(\'photoInput\').click()">'+t('addphoto')+'</div>';}}
+  else{gel('sheetTitle').textContent=t('newproduct');gel('fName').value='';gel('fSku').value='';gel('fCost').value='';gel('fPrice').value='';gel('fDesc').value='';}
+  gel('sheetBg').classList.add('open');
+}
+function saveProduct(){
+  var name=gel('fName').value.trim(),sku=gel('fSku').value.trim();
+  if(!name||!sku)return;
+  if(products.some(function(p){return p.sku===sku&&p.id!==editId;}))return;
+  var data={name:name,sku:sku,cat:gel('fCat').value,cost:parseFloat(gel('fCost').value)||0,price:parseFloat(gel('fPrice').value)||0,desc:gel('fDesc').value.trim(),photo:pendingPhoto};
+  if(editId){var p=products.find(function(x){return x.id===editId;});data.qtyStore=p.qtyStore;data.qtyWh=p.qtyWh;Object.assign(p,data);
+    gsPush('updateProduct',{id:editId,updates:{name:data.name,sku:data.sku,category:data.cat,cost:data.cost,price:data.price,description:data.desc,photo:data.photo}});
+  }
+  else{data.id=nextProdId++;data.qtyStore=0;data.qtyWh=0;products.push(data);
+    gsPush('addProduct',{product:{name:data.name,sku:data.sku,category:data.cat,cost:data.cost,price:data.price,qtyStore:0,qtyWh:0,description:data.desc,photo:data.photo}});
+  }
+  cacheSave();closeAllSheets();renderProducts();
+}
+function handlePhoto(input){
+  var file=input.files[0];if(!file)return;
+  var pu=gel('photoUpload');
+  pu.innerHTML='<div style="text-align:center;padding:20px;font-size:13px;color:#8e8e93">⏳ '+(lang==='uz'?'Yuklanmoqda...':'Обработка...')+'</div>';
+  var reader=new FileReader();
+  reader.onload=function(e){
+    var img=new Image();
+    img.onload=function(){
+      // Resize to max 400px on longest side, compress to JPEG.
+      // Google Sheets has a 50,000 char per-cell limit; compression keeps
+      // the base64 string well under that so photos sync to the database.
+      var MAX=400;
+      var w=img.width,h=img.height;
+      if(w>h){if(w>MAX){h=Math.round(h*MAX/w);w=MAX;}}
+      else{if(h>MAX){w=Math.round(w*MAX/h);h=MAX;}}
+      var canvas=document.createElement('canvas');
+      canvas.width=w;canvas.height=h;
+      var ctx=canvas.getContext('2d');
+      ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);
+      ctx.drawImage(img,0,0,w,h);
+      // Try decreasing quality until under ~45000 chars
+      var quality=0.7,dataUrl=canvas.toDataURL('image/jpeg',quality);
+      while(dataUrl.length>45000&&quality>0.3){
+        quality-=0.1;dataUrl=canvas.toDataURL('image/jpeg',quality);
+      }
+      pendingPhoto=dataUrl;
+      pu.className='pu hp';
+      pu.innerHTML='<img src="'+pendingPhoto+'" alt=""><div style="text-align:center;padding:6px;font-size:12px;color:#007aff;cursor:pointer" onclick="gel(\'photoInput\').click()">'+t('addphoto')+'</div>';
+    };
+    img.onerror=function(){
+      pu.innerHTML='<div style="text-align:center;padding:20px;font-size:13px;color:#ff3b30">'+(lang==='uz'?'Rasm xatosi':'Ошибка изображения')+'</div>';
+    };
+    img.src=e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+// ---- STOCK ----
+function renderStock(){
+  if(!currentWorker){gel('stockLoginWall').style.display='block';gel('stockContent').style.display='none';}
+  else{gel('stockLoginWall').style.display='none';gel('stockContent').style.display='block';renderStockType();}
+  renderMvList();
+}
+
+function renderStockType(){
+  var type=gel('mvType').value,isSale=type==='out';
+  gel('saleSection').style.display=isSale?'block':'none';
+  gel('singleSection').style.display=isSale?'none':'block';
+  if(isSale){showCartEmpty();updateSaleTotals();return;}
+  var opts=products.length?products.map(function(p){return'<option value="'+p.id+'">'+p.name+' ['+p.sku+'] ('+t('instore')+':'+(p.qtyStore||0)+' '+t('inwh')+':'+(p.qtyWh||0)+')</option>';}).join(''):'<option>'+t('noproducts')+'</option>';
+  var sf=gel('singleFields');
+  if(type==='in'){
+    sf.innerHTML='<div class="fi"><label>'+t('product')+'</label><select id="mvProduct">'+opts+'</select></div><div class="fi" style="border-bottom:.5px solid #f2f2f7"><label>'+t('instore')+'</label><input type="number" id="mvQtyStore" min="0" value="0" inputmode="numeric"></div><div class="fi" style="border-bottom:none"><label>'+t('inwh')+'</label><input type="number" id="mvQtyWh" min="0" value="0" inputmode="numeric"></div>';
+  } else {
+    sf.innerHTML='<div class="fi"><label>'+t('product')+'</label><select id="mvProduct">'+opts+'</select></div><div class="fi" style="border-bottom:none"><label>'+t('qty')+'</label><input type="number" id="mvQty" min="1" value="1" inputmode="numeric"></div>';
+  }
+}
+
+function productOptions(){return products.length?products.map(function(p){return'<option value="'+p.id+'" data-price="'+p.price+'">'+p.name+' ['+p.sku+'] ('+(p.qtyStore||0)+' '+t('instore')+' / '+(p.qtyWh||0)+' '+t('inwh')+')</option>';}).join(''):'<option value="">'+t('noproducts')+'</option>';}
+function showCartEmpty(){gel('emptyCartState').style.display='block';gel('saleRows').innerHTML='';gel('btn-addmore').style.display='none';updateSaleTotals();}
+function showCartFilled(){gel('emptyCartState').style.display='none';gel('btn-addmore').style.display='flex';}
+function resetSaleForm(){selectedClientId=null;var sc=gel('selectedClientName');if(sc){sc.textContent=t('notselected');sc.style.color='#8e8e93';}showCartEmpty();}
+
+function addSaleRow(){
+  showCartFilled();
+  var wrap=gel('saleRows'),idx=wrap.querySelectorAll('.sale-row').length;
+  var div=document.createElement('div');div.className='sale-row';
+  var h='<div class="sale-row-hdr"><span>'+t('goods')+' '+(idx+1)+'</span>';
+  if(idx>0)h+='<button onclick="removeRow(this)">'+t('cancel')+'</button>';
+  h+='</div>';
+  h+='<div class="fi" style="display:flex;align-items:center;gap:6px"><div style="flex:1"><label>'+t('product')+'</label><select onchange="autoFillPrice(this)" style="width:100%;padding:5px 0 9px;border:none;font-size:14px;outline:none;background:transparent;color:#000">'+productOptions()+'</select></div>';
+  h+='<button onclick="openProdSearch(this)" style="background:none;border:none;padding:6px;cursor:pointer;flex-shrink:0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#007aff" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></button></div>';
+  h+='<div class="fi" style="border-bottom:.5px solid #f2f2f7"><label>'+t('sellFrom')+'</label>';
+  h+='<select class="sale-from" style="width:100%;padding:5px 0 9px;border:none;font-size:14px;outline:none;background:transparent;color:#000">';
+  h+='<option value="store">'+t('fromStore')+'</option><option value="warehouse">'+t('fromWh')+'</option><option value="both">'+t('fromBoth')+'</option>';
+  h+='</select></div>';
+  h+='<div class="sale-both-split" style="display:none"><div style="display:grid;grid-template-columns:1fr 1fr">';
+  h+='<div class="fi" style="border-right:.5px solid #f2f2f7"><label>'+t('instore')+'</label><input type="number" class="sale-qty-store" min="0" value="0" inputmode="numeric" oninput="updateSaleTotals()"></div>';
+  h+='<div class="fi"><label>'+t('inwh')+'</label><input type="number" class="sale-qty-wh" min="0" value="0" inputmode="numeric" oninput="updateSaleTotals()"></div>';
+  h+='</div></div>';
+  h+='<div style="display:grid;grid-template-columns:1fr 1fr">';
+  h+='<div class="fi sale-single-qty" style="border-right:.5px solid #f2f2f7"><label>'+t('qty')+'</label><input type="number" class="sale-qty" min="1" value="1" inputmode="numeric" oninput="updateSaleTotals()"></div>';
+  h+='<div class="fi"><label>'+t('sellprice')+' ('+currLabel()+')</label><input type="number" class="sale-price" min="0" inputmode="numeric" oninput="updateSaleTotals()"></div></div>';
+  h+='<div class="fi" style="border-bottom:none;padding-bottom:10px"><label>'+t('note')+'</label><input type="text" class="sale-note" placeholder="..." style="padding:5px 0 0;font-size:13px;border:none;outline:none;background:transparent;width:100%;color:#000"></div>';
+  div.innerHTML=h;
+  wrap.appendChild(div);
+  var fromSel=div.querySelector('.sale-from');
+  fromSel.addEventListener('change',function(){toggleSellFrom(div);});
+  var sel=div.querySelector('select:not(.sale-from)');if(sel)autoFillPrice(sel);
+}
+
+function toggleSellFrom(row){
+  var from=row.querySelector('.sale-from').value;
+  var isBoth=from==='both';
+  row.querySelector('.sale-both-split').style.display=isBoth?'block':'none';
+  row.querySelector('.sale-single-qty').style.display=isBoth?'none':'block';
+  updateSaleTotals();
+}
+
+function removeRow(btn){btn.closest('.sale-row').remove();if(!gel('saleRows').querySelector('.sale-row'))showCartEmpty();else updateSaleTotals();}
+
+function autoFillPrice(sel){
+  var opt=sel.options[sel.selectedIndex];
+  var priceUsd=opt?parseFloat(opt.getAttribute('data-price')):0;
+  var row=sel.closest('.sale-row');
+  if(row){var pi=row.querySelector('.sale-price');if(pi)pi.value=currency==='sum'?Math.round(priceUsd*exchangeRate):priceUsd;}
+  updateSaleTotals();
+}
+
+function updateSaleTotals(){
+  var tq=0,tr=0;
+  document.querySelectorAll('.sale-row').forEach(function(row){
+    var from=row.querySelector('.sale-from');
+    var isBoth=from&&from.value==='both';
+    var q=0;
+    if(isBoth){q=(parseInt((row.querySelector('.sale-qty-store')||{}).value)||0)+(parseInt((row.querySelector('.sale-qty-wh')||{}).value)||0);}
+    else{q=parseInt((row.querySelector('.sale-qty')||{}).value)||0;}
+    var p=parseFloat((row.querySelector('.sale-price')||{}).value)||0;
+    tq+=q;tr+=q*p;
+  });
+  gel('sTotal').textContent=tq+' шт';
+  gel('sRevTotal').textContent=currency==='sum'?Math.round(tr).toLocaleString('ru-RU')+' сум':'$'+Math.round(tr).toLocaleString('en-US');
+}
+
+function openProdSearch(btn){activeSearchRowEl=btn.closest('.sale-row');gel('prodSearchSale').value='';filterProdSearch();gel('productSearchBg').classList.add('open');setTimeout(function(){gel('prodSearchSale').focus();},200);}
+function closeProdSearch(){gel('productSearchBg').classList.remove('open');activeSearchRowEl=null;}
+function filterProdSearch(){
+  var q=gel('prodSearchSale').value.toLowerCase();
+  var f=products.filter(function(p){return p.name.toLowerCase().indexOf(q)!==-1||(p.sku||'').toLowerCase().indexOf(q)!==-1;});
+  gel('prodSearchResults').innerHTML=f.length?f.map(function(p){return'<div onclick="pickProduct('+p.id+')" style="display:flex;align-items:center;gap:10px;padding:9px 4px;border-bottom:.5px solid #f2f2f7;cursor:pointer">'+imgEl(p,36,9)+'<div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:600">'+p.name+'</div><div style="font-size:11px;color:#8e8e93">SKU: '+p.sku+' · '+t('instore')+': '+(p.qtyStore||0)+' · '+t('inwh')+': '+(p.qtyWh||0)+' · '+fmt(p.price)+'</div></div></div>';}).join(''):'<div class="empty" style="padding:20px">'+t('notfound')+'</div>';
+}
+function pickProduct(pid){if(!activeSearchRowEl){closeProdSearch();return;}var sel=activeSearchRowEl.querySelector('select:not(.sale-from)');if(sel){sel.value=pid;autoFillPrice(sel);}closeProdSearch();}
+
+function logMovement(){
+  if(!currentWorker)return;
+  var type=gel('mvType').value,today=todayStr();
+  if(type==='out'){
+    var rows=document.querySelectorAll('.sale-row'),valid=true;
+    if(!rows.length)return;
+    var toApply=[];
+    rows.forEach(function(row){
+      if(!valid)return;
+      var sel=row.querySelector('select:not(.sale-from)');if(!sel||!sel.value){valid=false;return;}
+      var pid=parseInt(sel.value);
+      var from=row.querySelector('.sale-from');
+      var fromVal=from?from.value:'store';
+      var spDisp=parseFloat((row.querySelector('.sale-price')||{}).value)||0;
+      var spUsd=currency==='sum'?(exchangeRate>0?spDisp/exchangeRate:0):spDisp;
+      var note=((row.querySelector('.sale-note')||{}).value||'').trim();
+      var p=products.find(function(x){return x.id===pid;});
+      if(!p){valid=false;return;}
+      var qtyStore=0,qtyWh=0;
+      if(fromVal==='both'){qtyStore=parseInt((row.querySelector('.sale-qty-store')||{}).value)||0;qtyWh=parseInt((row.querySelector('.sale-qty-wh')||{}).value)||0;}
+      else if(fromVal==='store'){qtyStore=parseInt((row.querySelector('.sale-qty')||{}).value)||0;}
+      else{qtyWh=parseInt((row.querySelector('.sale-qty')||{}).value)||0;}
+      var totalQty=qtyStore+qtyWh;
+      if(totalQty<1){valid=false;return;}
+      if(qtyStore>(p.qtyStore||0)){showToast((lang==='uz'?'Do\'konda yetarli emas: ':'Недостаточно в магазине: ')+p.name,'err');valid=false;return;}
+      if(qtyWh>(p.qtyWh||0)){showToast((lang==='uz'?'Omborda yetarli emas: ':'Недостаточно на складе: ')+p.name,'err');valid=false;return;}
+      toApply.push({p:p,qtyStore:qtyStore,qtyWh:qtyWh,totalQty:totalQty,spUsd:spUsd,note:note,pid:pid});
+    });
+    if(!valid)return;
+    toApply.forEach(function(item){
+      item.p.qtyStore-=item.qtyStore;item.p.qtyWh-=item.qtyWh;
+      var mv={date:today,productId:item.pid,type:'out',qty:item.totalQty,salePrice:item.spUsd,clientId:selectedClientId,note:item.note,workerId:currentWorker.id,fromStore:item.qtyStore,fromWh:item.qtyWh,storeId:activeStoreId,whId:activeWhId};
+      movements.push(mv);
+      gsPush('addMovement',{movement:mv});
+    });
+    cacheSave();renderMvList();renderDashboard();renderProductList();
+    resetSaleForm();launchConfetti();
+  } else if(type==='in'){
+    var pid=parseInt((gel('mvProduct')||{}).value);
+    var qS=parseInt((gel('mvQtyStore')||{}).value)||0;
+    var qW=parseInt((gel('mvQtyWh')||{}).value)||0;
+    if(qS+qW<1)return;
+    var p=products.find(function(x){return x.id===pid;});if(!p)return;
+    p.qtyStore=(p.qtyStore||0)+qS;p.qtyWh=(p.qtyWh||0)+qW;
+    var mv={date:today,productId:pid,type:'in',qty:qS+qW,salePrice:0,workerId:currentWorker.id,addStore:qS,addWh:qW,storeId:activeStoreId,whId:activeWhId};
+    movements.push(mv);
+    gsPush('addMovement',{movement:mv});
+    cacheSave();renderMvList();renderDashboard();renderProductList();
+  } else {
+    var pid=parseInt((gel('mvProduct')||{}).value);
+    var qty=parseInt((gel('mvQty')||{}).value)||0;
+    if(!qty)return;
+    var p=products.find(function(x){return x.id===pid;});if(!p)return;
+    if(type==='move_to_store'){if((p.qtyWh||0)<qty)return;p.qtyWh-=qty;p.qtyStore=(p.qtyStore||0)+qty;}
+    else if(type==='move_to_wh'){if((p.qtyStore||0)<qty)return;p.qtyStore-=qty;p.qtyWh=(p.qtyWh||0)+qty;}
+    var mv={date:today,productId:pid,type:type,qty:qty,salePrice:0,workerId:currentWorker.id,storeId:activeStoreId,whId:activeWhId};
+    movements.push(mv);
+    gsPush('addMovement',{movement:mv});
+    cacheSave();renderMvList();renderDashboard();renderProductList();
+  }
+}
+
+function renderMvList(){
+  var el=gel('mvList');
+  var visMovements=movements.filter(canSeeMovement);
+  if(!visMovements.length){el.innerHTML='<div class="empty">'+t('nomovements')+'</div>';return;}
+  var labels={in:t('mov_arrival'),out:t('mov_sale'),move_to_store:t('mov_tostore'),move_to_wh:t('mov_towh')};
+  var colors={in:'#34c759',out:'#ff3b30',move_to_store:'#007aff',move_to_wh:'#ff9f0a'};
+  el.innerHTML=visMovements.slice().reverse().map(function(mv){
+    var p=products.find(function(x){return x.id===mv.productId;});
+    var c=mv.clientId?clients.find(function(x){return x.id===mv.clientId;}):null;
+    var w=mv.workerId?workers.find(function(x){return x.id===mv.workerId;}):null;
+    var val=mv.type==='out'?(mv.salePrice||(p?p.price:0))*mv.qty:mv.type==='in'?(p?p.cost:0)*mv.qty:0;
+    var sub=mv.date+(val>0?' · '+fmt(val):'')+(c?' · '+c.name:'')+(w?' · '+w.name:'')+(mv.note?' · '+mv.note:'');
+    if(mv.type==='out'&&(mv.fromStore||mv.fromWh)){sub+=' ('+t('instore')+':'+mv.fromStore+' '+t('inwh')+':'+mv.fromWh+')';}
+    return'<div class="log-item"><div class="log-dot" style="background:'+(colors[mv.type]||'#8e8e93')+'"></div><div class="log-info"><div class="log-name">'+(p?p.name:'—')+' · '+mv.qty+' шт · '+(labels[mv.type]||mv.type)+'</div><div class="log-sub">'+sub+'</div></div></div>';
+  }).join('');
+}
+
+// ---- CLIENTS ----
+function openClientPicker(){gel('clientSearch').value='';gel('newClientForm').style.display='none';filterClients();gel('clientPickerBg').classList.add('open');}
+function toggleNewClientForm(){var f=gel('newClientForm');f.style.display=f.style.display==='none'?'block':'none';if(f.style.display==='block'){gel('ncName').value='';gel('ncPhone').value='';gel('ncName').focus();}}
+function saveNewClient(){var name=gel('ncName').value.trim(),phone=gel('ncPhone').value.trim();if(!name)return;var nc={id:nextClientId++,name:name,phone:phone||'—'};clients.push(nc);gsPush('addClient',{client:{name:nc.name,phone:nc.phone}});cacheSave();selectClient(nc.id);}
+function filterClients(){var q=gel('clientSearch').value.toLowerCase();var f=clients.filter(function(c){return c.name.toLowerCase().indexOf(q)!==-1;});gel('clientList').innerHTML=f.length?f.map(function(c){var a=c.id===selectedClientId;return'<div onclick="selectClient('+c.id+')" style="display:flex;align-items:center;justify-content:space-between;padding:11px 4px;border-bottom:.5px solid #f2f2f7;cursor:pointer"><div><div style="font-size:14px;font-weight:'+(a?'700':'500')+'">'+c.name+'</div><div style="font-size:11px;color:#8e8e93;margin-top:1px">'+c.phone+'</div></div>'+(a?'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#007aff" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>':'')+'</div>';}).join(''):'<div class="empty" style="padding:16px">'+t('notfound')+'</div>';}
+function selectClient(id){selectedClientId=id;var c=clients.find(function(x){return x.id===id;});gel('selectedClientName').textContent=c?c.name:t('notselected');gel('selectedClientName').style.color=c?'#000':'#8e8e93';gel('clientPickerBg').classList.remove('open');}
+
+// ---- WORKERS ----
+function openWorkerLogin(){showWorkerPick();gel('workerLoginBg').classList.add('open');}
+function showWorkerPick(){gel('workerPickStep').style.display='block';gel('workerPinStep').style.display='none';var visible=workers.filter(function(w){return !isSystemUser(w);});gel('workerList').innerHTML=visible.map(function(w){return'<div class="worker-card" onclick="startPinEntry('+w.id+')"><div class="worker-av" style="background:'+(ROLE_COLORS[w.role]||'#8e8e93')+'">'+w.name.charAt(0).toUpperCase()+'</div><div class="worker-info"><div class="worker-name">'+w.name+'</div><div class="worker-role">'+roleLabel(w.role)+'</div></div><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#c7c7cc" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></div>';}).join('');}
+// ===== USERS & PERMISSIONS PANEL =====
+var permEditId=null;
+// ===== STORES MANAGEMENT =====
+var storeEditId=null,whEditId=null;
+function managerOptions(selId){
+  var opts='<option value="">—</option>';
+  workers.filter(function(w){return !isSystemUser(w);}).forEach(function(w){
+    opts+='<option value="'+w.id+'"'+(String(selId)===String(w.id)?' selected':'')+'>'+w.name+'</option>';
+  });
+  return opts;
+}
+function openStoresPanel(){
+  if(!canManageObjects()){showLockScreen();return;}
+  closeAllSheets();backToStoresList();gel('storesPanelBg').classList.add('open');
+}
+function renderStoresList(){
+  var list=stores.filter(function(s){return s.status!=='archived';});
+  gel('storesList').innerHTML=list.map(function(s){
+    return'<div class="worker-card" onclick="editStore('+s.id+')">'+
+      '<div class="worker-av" style="background:#ff9f0a">🏪</div>'+
+      '<div class="worker-info"><div class="worker-name">'+s.name+'</div><div class="worker-role">'+(s.address||'—')+(s.managerId?' · '+workerName(s.managerId):'')+'</div></div>'+
+      '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#c7c7cc" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></div>';
+  }).join('')||'<div class="empty" style="padding:20px">'+(lang==='uz'?'Do\'konlar yo\'q':'Нет магазинов')+'</div>';
+  var cd=gel('storeCountDisplay');if(cd){cd.textContent=list.length+' / '+PLAN_MAX_STORES;cd.style.color=list.length>=PLAN_MAX_STORES?'#ff3b30':'#8e8e93';}
+  var btn=gel('btnAddStore');if(btn){btn.style.display=canManageObjects()?'block':'none';btn.style.opacity=list.length>=PLAN_MAX_STORES?'0.4':'1';}
+}
+function workerName(id){var w=workers.find(function(x){return x.id===Number(id);});return w?w.name:'—';}
+function showAddStore(){
+  var list=stores.filter(function(s){return s.status!=='archived';});
+  if(list.length>=PLAN_MAX_STORES){showToast(lang==='uz'?'Tarif limiti: '+PLAN_MAX_STORES+' do\'kon':'Лимит тарифа: максимум '+PLAN_MAX_STORES+' магазинов','err');return;}
+  storeEditId=null;
+  gel('storesListView').style.display='none';gel('storeEditView').style.display='block';
+  gel('stName').value='';gel('stAddr').value='';gel('stPhone').value='';
+  gel('stManager').innerHTML=managerOptions(null);
+  gel('btnArchiveStore').style.display='none';
+}
+function editStore(id){
+  var s=stores.find(function(x){return x.id===id;});if(!s)return;
+  storeEditId=id;
+  gel('storesListView').style.display='none';gel('storeEditView').style.display='block';
+  gel('stName').value=s.name;gel('stAddr').value=s.address||'';gel('stPhone').value=s.phone||'';
+  gel('stManager').innerHTML=managerOptions(s.managerId);
+  gel('btnArchiveStore').style.display=stores.filter(function(x){return x.status!=='archived';}).length>1?'block':'none';
+}
+function saveStore(){
+  var name=gel('stName').value.trim();if(!name){showToast(lang==='uz'?'Nom kiriting':'Введите название','err');return;}
+  var data={name:name,address:gel('stAddr').value.trim(),phone:gel('stPhone').value.trim(),managerId:gel('stManager').value?Number(gel('stManager').value):null};
+  if(storeEditId){var s=stores.find(function(x){return x.id===storeEditId;});Object.assign(s,data);gsPush('updateStore',{id:storeEditId,updates:data});}
+  else{data.id=nextStoreId++;data.status='active';data.createdAt=new Date().toISOString();stores.push(data);gsPush('addStore',{store:data});}
+  cacheSave();backToStoresList();
+}
+function archiveStore(){
+  if(stores.filter(function(x){return x.status!=='archived';}).length<=1){showToast(lang==='uz'?'Kamida 1 do\'kon kerak':'Должен остаться хотя бы 1 магазин','err');return;}
+  showConfirm(lang==='uz'?'Arxivlansinmi?':'Архивировать магазин?',gel('stName').value,lang==='uz'?'Arxivlash':'Архивировать',lang==='uz'?'Bekor':'Отмена',function(){
+    var s=stores.find(function(x){return x.id===storeEditId;});if(s){s.status='archived';gsPush('updateStore',{id:s.id,updates:{status:'archived'}});cacheSave();}
+    backToStoresList();
+  });
+}
+function backToStoresList(){gel('storeEditView').style.display='none';gel('storesListView').style.display='block';renderStoresList();}
+
+// ===== WAREHOUSES MANAGEMENT =====
+function openWarehousesPanel(){
+  if(!canManageObjects()){showLockScreen();return;}
+  closeAllSheets();backToWhList();gel('warehousesPanelBg').classList.add('open');
+}
+function renderWhList(){
+  var list=warehouses.filter(function(w){return w.status!=='archived';});
+  gel('whList').innerHTML=list.map(function(w){
+    return'<div class="worker-card" onclick="editWh('+w.id+')">'+
+      '<div class="worker-av" style="background:#00c7be">🏭</div>'+
+      '<div class="worker-info"><div class="worker-name">'+w.name+'</div><div class="worker-role">'+(w.address||'—')+(w.managerId?' · '+workerName(w.managerId):'')+'</div></div>'+
+      '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#c7c7cc" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></div>';
+  }).join('')||'<div class="empty" style="padding:20px">'+(lang==='uz'?'Omborlar yo\'q':'Нет складов')+'</div>';
+  var cd=gel('whCountDisplay');if(cd){cd.textContent=list.length+' / '+PLAN_MAX_WH;cd.style.color=list.length>=PLAN_MAX_WH?'#ff3b30':'#8e8e93';}
+  var btn=gel('btnAddWh');if(btn){btn.style.display=canManageObjects()?'block':'none';btn.style.opacity=list.length>=PLAN_MAX_WH?'0.4':'1';}
+}
+function showAddWh(){
+  var list=warehouses.filter(function(w){return w.status!=='archived';});
+  if(list.length>=PLAN_MAX_WH){showToast(lang==='uz'?'Tarif limiti: '+PLAN_MAX_WH+' ombor':'Лимит тарифа: максимум '+PLAN_MAX_WH+' складов','err');return;}
+  whEditId=null;
+  gel('whListView').style.display='none';gel('whEditView').style.display='block';
+  gel('whName').value='';gel('whAddr').value='';gel('whManager').innerHTML=managerOptions(null);
+  gel('btnArchiveWh').style.display='none';
+}
+function editWh(id){
+  var w=warehouses.find(function(x){return x.id===id;});if(!w)return;
+  whEditId=id;
+  gel('whListView').style.display='none';gel('whEditView').style.display='block';
+  gel('whName').value=w.name;gel('whAddr').value=w.address||'';gel('whManager').innerHTML=managerOptions(w.managerId);
+  gel('btnArchiveWh').style.display=warehouses.filter(function(x){return x.status!=='archived';}).length>1?'block':'none';
+}
+function saveWh(){
+  var name=gel('whName').value.trim();if(!name){showToast(lang==='uz'?'Nom kiriting':'Введите название','err');return;}
+  var data={name:name,address:gel('whAddr').value.trim(),managerId:gel('whManager').value?Number(gel('whManager').value):null};
+  if(whEditId){var w=warehouses.find(function(x){return x.id===whEditId;});Object.assign(w,data);gsPush('updateWarehouse',{id:whEditId,updates:data});}
+  else{data.id=nextWarehouseId++;data.status='active';data.createdAt=new Date().toISOString();warehouses.push(data);gsPush('addWarehouse',{warehouse:data});}
+  cacheSave();backToWhList();
+}
+function archiveWh(){
+  if(warehouses.filter(function(x){return x.status!=='archived';}).length<=1){showToast(lang==='uz'?'Kamida 1 ombor kerak':'Должен остаться хотя бы 1 склад','err');return;}
+  showConfirm(lang==='uz'?'Arxivlansinmi?':'Архивировать склад?',gel('whName').value,lang==='uz'?'Arxivlash':'Архивировать',lang==='uz'?'Bekor':'Отмена',function(){
+    var w=warehouses.find(function(x){return x.id===whEditId;});if(w){w.status='archived';gsPush('updateWarehouse',{id:w.id,updates:{status:'archived'}});cacheSave();}
+    backToWhList();
+  });
+}
+function backToWhList(){gel('whEditView').style.display='none';gel('whListView').style.display='block';renderWhList();}
+
+function openUsersPanel(){
+  if(!canManagePerms()){showLockScreen();return;}
+  closeAllSheets();
+  backToUsersList();
+  gel('usersPanelBg').classList.add('open');
+}
+function renderUsersList(){
+  // Hide system users (support) from the list
+  var visible=workers.filter(function(w){return !isSystemUser(w);});
+  gel('usersList').innerHTML=visible.map(function(w){
+    return'<div class="worker-card" onclick="openUserPerms('+w.id+')">'+
+      '<div class="worker-av" style="background:'+(ROLE_COLORS[w.role]||'#8e8e93')+'">'+w.name.charAt(0).toUpperCase()+'</div>'+
+      '<div class="worker-info"><div class="worker-name">'+w.name+'</div><div class="worker-role">'+roleLabel(w.role)+'</div></div>'+
+      '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#c7c7cc" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></div>';
+  }).join('')||'<div class="empty" style="padding:20px">'+(lang==='uz'?'Foydalanuvchilar yo\'q':'Нет пользователей')+'</div>';
+  // Show plan limit counter
+  var countEl=gel('userCountDisplay');
+  if(countEl){
+    countEl.textContent=visible.length+' / '+PLAN_MAX_USERS;
+    countEl.style.color=visible.length>=PLAN_MAX_USERS?'#ff3b30':'#8e8e93';
+  }
+  // Add-user button only for owner, hide if limit reached
+  var btn=gel('btnAddUser');
+  if(btn){
+    btn.style.display=canManageUsers()?'block':'none';
+    if(visible.length>=PLAN_MAX_USERS){
+      btn.style.opacity='0.4';
+      btn.title=lang==='uz'?'Limit tugadi':'Лимит достигнут';
+    }else{
+      btn.style.opacity='1';
+      btn.title='';
+    }
+  }
+}
+function openUserPerms(wid){
+  var w=workers.find(function(x){return x.id===wid;});
+  if(!w||isSystemUser(w))return;
+  permEditId=wid;
+  gel('usersListView').style.display='none';
+  gel('addUserView').style.display='none';
+  gel('userPermsView').style.display='block';
+  gel('permUserAv').textContent=w.name.charAt(0).toUpperCase();
+  gel('permUserAv').style.background=ROLE_COLORS[w.role]||'#8e8e93';
+  gel('permUserName').textContent=w.name;
+  gel('permUserRole').textContent=roleLabel(w.role);
+  var perms=w.perms||defaultPerms(w.role);
+  // Modules shown in the toggle list (dashboard always on, dbconfig hidden — support only)
+  var mods=[
+    ['products',lang==='uz'?'Tovarlar':'Управление товарами'],
+    ['stock',lang==='uz'?'Ombor':'Управление складом'],
+    ['analytics',lang==='uz'?'Tahlil':'Аналитика'],
+    ['reports',lang==='uz'?'Hisobotlar':'Отчёты'],
+    ['customers',lang==='uz'?'Mijozlar':'Клиенты'],
+    ['finances',lang==='uz'?'Moliya':'Финансы (прибыль)'],
+    ['users',lang==='uz'?'Foydalanuvchilar':'Управление пользователями'],
+    ['settings',lang==='uz'?'Sozlamalar':'Настройки']
+  ];
+  // Owner can't have their own critical perms removed — lock owner row
+  var lockAll=(w.role==='owner');
+  gel('permToggles').innerHTML=mods.map(function(m){
+    var on=perms[m[0]]?'checked':'';
+    var dis=lockAll?'disabled':'';
+    return'<div class="perm-row"><div class="perm-label">'+m[1]+'</div>'+
+      '<label class="perm-toggle"><input type="checkbox" data-perm="'+m[0]+'" '+on+' '+dis+'><span class="slider"></span></label></div>';
+  }).join('');
+  // Delete button: only owner, and not for self
+  gel('btnDeleteUser').style.display=(canManageUsers()&&w.id!==currentWorker.id&&w.role!=='owner')?'flex':'none';
+  // Object binding: stores + warehouses. Owner/support have access to all (locked).
+  var allObj=ALL_OBJECTS_ROLES.indexOf(w.role)!==-1;
+  var wStoreIds=w.storeIds||[],wWhIds=w.whIds||[];
+  gel('permStoreList').innerHTML=activeStores().map(function(s){
+    var on=allObj||wStoreIds.indexOf(s.id)!==-1?'checked':'';
+    var dis=allObj?'disabled':'';
+    return'<div class="perm-row"><div class="perm-label">🏪 '+s.name+'</div>'+
+      '<label class="perm-toggle"><input type="checkbox" data-store="'+s.id+'" '+on+' '+dis+'><span class="slider"></span></label></div>';
+  }).join('')||'<div class="empty" style="padding:14px;font-size:13px">'+(lang==='uz'?'Do\'konlar yo\'q':'Нет магазинов')+'</div>';
+  gel('permWhList').innerHTML=activeWarehouses().map(function(x){
+    var on=allObj||wWhIds.indexOf(x.id)!==-1?'checked':'';
+    var dis=allObj?'disabled':'';
+    return'<div class="perm-row"><div class="perm-label">🏭 '+x.name+'</div>'+
+      '<label class="perm-toggle"><input type="checkbox" data-wh="'+x.id+'" '+on+' '+dis+'><span class="slider"></span></label></div>';
+  }).join('')||'<div class="empty" style="padding:14px;font-size:13px">'+(lang==='uz'?'Omborlar yo\'q':'Нет складов')+'</div>';
+  // Hint for owner/support
+  var hint=allObj?(lang==='uz'?'Bu rol barcha obyektlarga kira oladi':'Эта роль имеет доступ ко всем объектам'):'';
+  gel('sl-storebind').title=hint;
+  // Telegram ID for auto-login
+  var tgEl=gel('permTgId');if(tgEl)tgEl.value=w.tgChatId||'';
+}
+function backToUsersList(){
+  gel('userPermsView').style.display='none';
+  gel('addUserView').style.display='none';
+  gel('usersListView').style.display='block';
+  renderUsersList();
+}
+function saveUserPerms(){
+  var w=workers.find(function(x){return x.id===permEditId;});
+  if(!w)return;
+  if(!w.perms)w.perms=defaultPerms(w.role);
+  document.querySelectorAll('#permToggles input[data-perm]').forEach(function(inp){
+    w.perms[inp.getAttribute('data-perm')]=inp.checked?1:0;
+  });
+  // Keep dashboard always on; dbconfig only for support
+  w.perms.dashboard=1;
+  w.perms.dbconfig=(w.role==='support')?1:0;
+  // Save object binding (skip for all-objects roles)
+  if(ALL_OBJECTS_ROLES.indexOf(w.role)===-1){
+    var sIds=[],wIds=[];
+    document.querySelectorAll('#permStoreList input[data-store]').forEach(function(inp){if(inp.checked)sIds.push(Number(inp.getAttribute('data-store')));});
+    document.querySelectorAll('#permWhList input[data-wh]').forEach(function(inp){if(inp.checked)wIds.push(Number(inp.getAttribute('data-wh')));});
+    w.storeIds=sIds;w.whIds=wIds;
+  }
+  // Save Telegram ID (digits only)
+  var tgEl=gel('permTgId');w.tgChatId=tgEl?(tgEl.value||'').replace(/[^0-9]/g,''):'';
+  cacheSave();
+  gsPush('updateWorker',{id:w.id,updates:{perms:JSON.stringify(w.perms),storeIds:JSON.stringify(w.storeIds||[]),whIds:JSON.stringify(w.whIds||[]),tgChatId:w.tgChatId}});
+  // If editing self, refresh nav immediately
+  if(currentWorker&&currentWorker.id===w.id){currentWorker.perms=w.perms;currentWorker.storeIds=w.storeIds;currentWorker.whIds=w.whIds;updateNav();}
+  showSyncBar(lang==='uz'?'Saqlandi':'Сохранено');
+  backToUsersList();
+}
+function deleteCurrentUser(){
+  var w=workers.find(function(x){return x.id===permEditId;});
+  if(!w||!canManageUsers()||w.role==='owner'||w.id===currentWorker.id)return;
+  showConfirm(lang==='uz'?'O\'chirilsinmi?':'Удалить пользователя?',w.name,lang==='uz'?'O\'chirish':'Удалить',lang==='uz'?'Bekor':'Отмена',function(){
+    workers=workers.filter(function(x){return x.id!==w.id;});
+    cacheSave();
+    gsPush('deleteWorker',{id:w.id});
+    backToUsersList();
+  });
+}
+function showAddWorker(){
+  if(!canManageUsers()){showLockScreen(lang==='uz'?'Faqat egasi qo\'sha oladi':'Создавать пользователей может только Владелец');return;}
+  gel('usersListView').style.display='none';
+  gel('userPermsView').style.display='none';
+  gel('addUserView').style.display='block';
+  gel('nwName').value='';gel('nwPin').value='';gel('nwRole').value='seller';
+}
+function saveNewWorker(){
+  if(!canManageUsers()){showLockScreen(lang==='uz'?'Faqat egasi qo\'sha oladi':'Создавать пользователей может только Владелец');return;}
+  // PLAN LIMIT: check max users
+  var visibleUsers=workers.filter(function(w){return !isSystemUser(w);}).length;
+  if(visibleUsers>=PLAN_MAX_USERS){
+    showToast(lang==='uz'
+      ?'Limit: max '+PLAN_MAX_USERS+' foydalanuvchi'
+      :'Лимит тарифа: максимум '+PLAN_MAX_USERS+' пользователей','err');
+    return;
+  }
+  var name=gel('nwName').value.trim(),role=gel('nwRole').value,pin=gel('nwPin').value.trim();
+  if(!name||pin.length!==4||isNaN(pin)){showToast(lang==='uz'?'Ism va 4 raqamli PIN kiriting':'Введите имя и 4-значный PIN','err');return;}
+  if(role==='support'){showToast('System role cannot be created','err');return;}
+  var w={id:nextWorkerId++,name:name,role:role,pin:pin,perms:defaultPerms(role)};
+  workers.push(w);
+  gsPush('addWorker',{worker:{name:w.name,role:w.role,pin:w.pin,perms:JSON.stringify(w.perms)}});
+  cacheSave();
+  backToUsersList();
+}
+function startPinEntry(wid){pinTarget=workers.find(function(x){return x.id===wid;});pinBuffer='';updatePinDots();gel('pinPromptName').textContent=pinTarget.name;gel('pinPromptMsg').textContent=t('pinprompt');gel('pinPromptMsg').style.color='#8e8e93';gel('workerPickStep').style.display='none';gel('workerPinStep').style.display='block';}
+function updatePinDots(){for(var i=0;i<4;i++){var d=gel('pd'+i);if(d)d.className='pin-dot'+(i<pinBuffer.length?' filled':'');}}
+function pinPress(d){if(pinBuffer.length>=4)return;pinBuffer+=d;updatePinDots();if(pinBuffer.length===4)setTimeout(checkPin,120);}
+function pinBack(){pinBuffer=pinBuffer.slice(0,-1);updatePinDots();}
+function cancelPin(){pinBuffer='';showWorkerPick();}
+function checkPin(){if(pinBuffer===pinTarget.pin){currentWorker=pinTarget;setActiveLocation();analyticsUnlocked=ANALYTICS_ROLES.indexOf(currentWorker.role)!==-1;updateHeader();updateNav();closeAllSheets();renderStock();if(gel('analytics').classList.contains('active'))renderAnalyticsPage();}else{gel('pinPromptMsg').textContent=lang==='uz'?'Noto\'g\'ri PIN':'Неверный PIN';gel('pinPromptMsg').style.color='#ff3b30';pinBuffer='';updatePinDots();}}
+
+// ---- HIDDEN SYSTEM ACCESS (tech support) ----
+var sysPinBuffer='';
+function openSysAccess(){sysPinBuffer='';updateSysPinDots();gel('sysPinError').textContent='';closeAllSheets();gel('sysAccessBg').classList.add('open');}
+function updateSysPinDots(){for(var i=0;i<4;i++){var d=gel('spd'+i);if(d)d.className='pin-dot'+(i<sysPinBuffer.length?' filled':'');}}
+function sysPinPress(d){if(sysPinBuffer.length>=4)return;sysPinBuffer+=d;updateSysPinDots();if(sysPinBuffer.length===4)setTimeout(checkSysPin,120);}
+function sysPinBack(){sysPinBuffer=sysPinBuffer.slice(0,-1);updateSysPinDots();}
+function checkSysPin(){
+  var sys=workers.find(function(w){return isSystemUser(w)&&w.pin===sysPinBuffer;});
+  if(sys){currentWorker=sys;setActiveLocation();analyticsUnlocked=true;updateHeader();updateNav();closeAllSheets();renderStock();}
+  else{gel('sysPinError').textContent=lang==='uz'?'Noto\'g\'ri PIN':'Неверный PIN';sysPinBuffer='';updateSysPinDots();}
+}
+
+// ---- ANALYTICS ----
+function renderAnalyticsPage(){
+  if(currentWorker&&ANALYTICS_ROLES.indexOf(currentWorker.role)!==-1)analyticsUnlocked=true;
+  if(analyticsUnlocked){
+    gel('analyticsLock').style.display='none';gel('analyticsContent').style.display='block';
+    gel('analyticsWorkerFilter').innerHTML='<option value="all">'+t('allworkers')+'</option>'+workers.filter(function(w){return !isSystemUser(w);}).map(function(w){return'<option value="'+w.id+'">'+w.name+' ('+roleLabel(w.role)+')</option>';}).join('');
+    renderAnalytics();
+  } else {
+    gel('analyticsLock').style.display='block';gel('analyticsContent').style.display='none';
+  }
+}
+function openAnalyticsPin(){aPinBuffer='';updateAPinDots();gel('aPinError').textContent='';gel('analyticsPinBg').classList.add('open');}
+function updateAPinDots(){for(var i=0;i<4;i++){var d=gel('apd'+i);if(d)d.className='pin-dot'+(i<aPinBuffer.length?' filled':'');}}
+function aPinPress(d){if(aPinBuffer.length>=4)return;aPinBuffer+=d;updateAPinDots();if(aPinBuffer.length===4)setTimeout(checkAPin,120);}
+function aPinBack(){aPinBuffer=aPinBuffer.slice(0,-1);updateAPinDots();}
+function checkAPin(){var match=workers.find(function(w){return w.pin===aPinBuffer&&ANALYTICS_ROLES.indexOf(w.role)!==-1;});if(match){analyticsUnlocked=true;currentWorker=match;setActiveLocation();updateHeader();closeAllSheets();renderAnalyticsPage();}else{gel('aPinError').textContent=lang==='uz'?'Noto\'g\'ri PIN':'Неверный PIN';aPinBuffer='';updateAPinDots();}}
+
+function renderAnalytics(){
+  var wf=gel('analyticsWorkerFilter').value;
+  var allOut=movements.filter(function(m){return m.type==='out'&&canSeeMovement(m)&&(wf==='all'||String(m.workerId)===wf);});
+  var totR=allOut.reduce(function(a,m){var p=products.find(function(x){return x.id===m.productId;});return a+(m.salePrice||(p?p.price:0))*m.qty;},0);
+  var totC=allOut.reduce(function(a,m){var p=products.find(function(x){return x.id===m.productId;});return a+(p?p.cost:0)*m.qty;},0);
+  var totP=totR-totC,totI=allOut.reduce(function(a,m){return a+m.qty;},0),avgM=totR>0?Math.round(totP/totR*100):0;
+  gel('a-rev').textContent=fmt(totR);gel('a-profit').textContent=fmt(totP);gel('a-margin').textContent=avgM+'%';gel('a-items').textContent=totI;
+  // Update the "By product" shortcut subtitle with a live count
+  var subEl=gel('btn-byproduct-sub');
+  if(subEl)subEl.textContent=products.length+' '+(lang==='uz'?'tovar':'товаров');
+}
+
+// ---- BY PRODUCT MODAL (categories on top, product list below) ----
+function getByProductRows(){
+  var wf=gel('analyticsWorkerFilter')?gel('analyticsWorkerFilter').value:'all';
+  var allOut=movements.filter(function(m){return m.type==='out'&&canSeeMovement(m)&&(wf==='all'||String(m.workerId)===wf);});
+  var list=byProductCat==='all'?products.slice():products.filter(function(p){return p.cat===byProductCat;});
+  return list.map(function(p){
+    var sold=allOut.filter(function(m){return m.productId===p.id;});
+    var rev=sold.reduce(function(a,m){return a+(m.salePrice||p.price)*m.qty;},0);
+    var prof=sold.reduce(function(a,m){return a+((m.salePrice||p.price)-p.cost)*m.qty;},0);
+    var qty=sold.reduce(function(a,m){return a+m.qty;},0);
+    var mg=rev>0?Math.round(prof/rev*100):calcMargin(p);
+    return{p:p,rev:rev,prof:prof,qty:qty,mg:mg};
+  }).sort(function(a,b){return b.rev-a.rev;});
+}
+
+function openByProductModal(){
+  byProductCat='all';
+  gel('modal-byproduct-title').textContent=t('byproduct');
+  renderModalCatBar();
+  renderModalProdList();
+  gel('byProductModal').classList.add('open');
+}
+function closeByProductModal(){gel('byProductModal').classList.remove('open');}
+
+function renderModalCatBar(){
+  var cats=['all'].concat(Array.from(new Set(products.map(function(p){return p.cat;}))));
+  gel('modalCatBar').innerHTML=cats.map(function(c,i){
+    var label=c==='all'?t('all'):c;
+    return'<button class="modal-cat-chip'+(byProductCat===c?' active':'')+'" data-cat-idx="'+i+'" onclick="setByProductCat('+i+')">'+label+'</button>';
+  }).join('');
+  byProductCatList=cats;
+}
+
+function setByProductCat(idx){
+  byProductCat=byProductCatList[idx];
+  var chips=gel('modalCatBar').querySelectorAll('.modal-cat-chip');
+  chips.forEach(function(b){b.classList.toggle('active',parseInt(b.getAttribute('data-cat-idx'))===idx);});
+  renderModalProdList();
+}
+
+function renderModalProdList(){
+  var rows=getByProductRows();
+  if(!rows.length){gel('modalProdList').innerHTML='<div class="empty">'+t('noproducts')+'</div>';return;}
+  gel('modalProdList').innerHTML=rows.map(function(r){
+    var p=r.p;
+    return'<div class="ai-item" style="cursor:default">'+
+      '<div class="ai-top">'+imgEl(p,34,9)+'<div class="ai-name">'+p.name+'</div>'+
+      '<span style="font-size:11px;color:#8e8e93;white-space:nowrap">'+r.qty+' шт</span></div>'+
+      '<div class="ai-row">'+
+      '<div class="ai-stat"><div class="sv">'+fmt(r.rev)+'</div><div class="sl2">'+t('revenue')+'</div></div>'+
+      '<div class="ai-stat"><div class="sv" style="color:#34c759">'+fmt(r.prof)+'</div><div class="sl2">'+t('profit')+'</div></div>'+
+      '<div class="ai-stat"><div class="sv" style="color:'+(r.mg>=40?'#34c759':r.mg>=20?'#ff9f0a':'#ff3b30')+'">'+r.mg+'%</div><div class="sl2">'+t('margin')+'</div></div>'+
+      '</div></div>';
+  }).join('');
+}
+
+// ---- REPORTS ----
+function openReportSheet(type){
+  currentReportType=type;
+  gel('sh-report').textContent=type==='sales'?t('salesreport'):t('purchasereport');
+  gel('rptPeriod').value='daily';
+  applyReportDateRange();
+  gel('rptWorker').innerHTML='<option value="all">'+t('allworkers2')+'</option>'+workers.filter(function(w){return !isSystemUser(w);}).map(function(w){return'<option value="'+w.id+'">'+w.name+'</option>';}).join('');
+  renderReportResults();
+  gel('reportSheetBg').classList.add('open');
+}
+
+// Sets a sensible default date range based on the selected period
+function applyReportDateRange(){
+  var today=todayStr();
+  var period=gel('rptPeriod').value;
+  var from;
+  if(period==='daily')from=today.substring(0,7)+'-01';      // start of current month
+  else if(period==='monthly')from=today.substring(0,4)+'-01-01'; // start of current year
+  else from=(parseInt(today.substring(0,4))-4)+'-01-01';     // last 5 years
+  gel('rptFrom').value=from;
+  gel('rptTo').value=today;
+}
+
+function onReportPeriodChange(){applyReportDateRange();renderReportResults();}
+
+function getReportData(){
+  var type=currentReportType==='sales'?'out':'in';
+  var period=gel('rptPeriod').value;
+  var from=gel('rptFrom').value;
+  var to=gel('rptTo').value;
+  var wf=gel('rptWorker').value;
+  var mvs=movements.filter(function(m){
+    if(m.type!==type)return false;
+    if(wf!=='all'&&String(m.workerId)!==wf)return false;
+    if(from&&m.date<from)return false;
+    if(to&&m.date>to)return false;
+    return true;
+  });
+  // Group by period
+  var groups={};
+  mvs.forEach(function(m){
+    var key='';
+    if(period==='daily')key=m.date;
+    else if(period==='monthly')key=m.date.substring(0,7);
+    else key=m.date.substring(0,4);
+    if(!groups[key])groups[key]=[];
+    groups[key].push(m);
+  });
+  var rows=Object.keys(groups).sort().reverse().map(function(key){
+    var items=groups[key];
+    var totalAmt=items.reduce(function(a,m){
+      var p=products.find(function(x){return x.id===m.productId;});
+      return a+(currentReportType==='sales'?(m.salePrice||(p?p.price:0)):(p?p.cost:0))*m.qty;
+    },0);
+    var totalQty=items.reduce(function(a,m){return a+m.qty;},0);
+    return{key:key,amt:totalAmt,qty:totalQty,items:items};
+  });
+  return rows;
+}
+
+function renderReportResults(){
+  var rows=getReportData();
+  if(!rows.length){gel('reportResults').innerHTML='<div class="empty" style="background:#fff;border-radius:14px;padding:24px">'+t('nodata')+'</div>';return;}
+  var totAmt=rows.reduce(function(a,r){return a+r.amt;},0);
+  var totQty=rows.reduce(function(a,r){return a+r.qty;},0);
+  var colDate=t('date'),colAmt=t('amount'),colQty=t('qty2');
+  var html='<div class="rpt-result">';
+  html+='<div class="rpt-header"><span>'+colDate+'</span><span>'+colQty+' · '+colAmt+'</span></div>';
+  rows.forEach(function(r){
+    html+='<div class="rpt-item"><div class="rpt-item-name">'+r.key+'</div><div style="text-align:right"><div class="rpt-item-val">'+fmt(r.amt)+'</div><div style="font-size:11px;color:#8e8e93">'+r.qty+' шт</div></div></div>';
+  });
+  html+='<div class="rpt-totals"><span>'+t('rptTotal')+'</span><span>'+fmt(totAmt)+' · '+totQty+' шт</span></div>';
+  html+='</div>';
+  gel('reportResults').innerHTML=html;
+}
+
+// ---- ANALYTICS EXPORT — single shared data source for PDF + Excel ----
+function getAnalyticsExportData(){
+  var wf=gel('analyticsWorkerFilter').value;
+  var allOut=movements.filter(function(m){return m.type==='out'&&canSeeMovement(m)&&(wf==='all'||String(m.workerId)===wf);});
+  var headers=[t('name'),'SKU',t('qty2'),t('revenue'),t('profit'),t('margin')];
+  var body=[],totQty=0,totRev=0,totProf=0;
+  products.forEach(function(p){
+    var sold=allOut.filter(function(m){return m.productId===p.id;});
+    var qty=sold.reduce(function(a,m){return a+m.qty;},0);
+    if(qty===0)return; // only products with sales in the period
+    var rev=sold.reduce(function(a,m){return a+(m.salePrice||p.price)*m.qty;},0);
+    var prof=sold.reduce(function(a,m){return a+((m.salePrice||p.price)-p.cost)*m.qty;},0);
+    var mg=rev>0?Math.round(prof/rev*100):0;
+    totQty+=qty;totRev+=rev;totProf+=prof;
+    body.push({name:p.name,sku:p.sku||'',qty:qty,rev:rev,prof:prof,mg:mg});
+  });
+  body.sort(function(a,b){return b.rev-a.rev;});
+  var totMg=totRev>0?Math.round(totProf/totRev*100):0;
+  return{headers:headers,body:body,totals:{qty:totQty,rev:totRev,prof:totProf,mg:totMg}};
+}
+function runAutoTable(doc,opts){
+  if(typeof doc.autoTable==='function'){doc.autoTable(opts);}
+  else if(window.jspdf&&typeof window.jspdf.autoTable==='function'){window.jspdf.autoTable(doc,opts);}
+  else{throw new Error('autoTable plugin not available');}
+}
+function exportAnalyticsPDF(){
+  if(!(window.jspdf&&window.jspdf.jsPDF)){showToast(lang==='uz'?'PDF kutubxonasi hali yuklanmoqda':'Библиотека PDF ещё загружается','err');return;}
+  var d=getAnalyticsExportData();
+  if(!d.body.length){showToast(t('nodata'),'err');return;}
+  var doc=new window.jspdf.jsPDF();
+  doc.setFontSize(16);doc.text(getBusinessName()+' — '+t('byproduct'),14,18);
+  doc.setFontSize(10);doc.text(new Date().toLocaleDateString('ru-RU'),14,26);
+  var body=d.body.map(function(r){return[r.name,r.sku,String(r.qty),fmtUsd(r.rev),fmtUsd(r.prof),r.mg+'%'];});
+  body.push([t('rptTotal'),'',String(d.totals.qty),fmtUsd(d.totals.rev),fmtUsd(d.totals.prof),d.totals.mg+'%']);
+  try{
+    runAutoTable(doc,{head:[d.headers],body:body,startY:32,styles:{fontSize:9},headStyles:{fillColor:[0,122,255]},footStyles:{fillColor:[240,240,240]},didParseCell:function(data){if(data.row.index===body.length-1){data.cell.styles.fontStyle='bold';data.cell.styles.fillColor=[240,240,240];}}});
+  }catch(e){showToast('Export error: '+e.message,'err');return;}
+  doc.save('analytics_'+todayStr()+'.pdf');
+}
+function exportAnalyticsExcel(){
+  if(typeof XLSX==='undefined'){showToast(lang==='uz'?'Excel kutubxonasi hali yuklanmoqda':'Библиотека Excel ещё загружается','err');return;}
+  var d=getAnalyticsExportData();
+  if(!d.body.length){showToast(t('nodata'),'err');return;}
+  var rows=[[d.headers[0],d.headers[1],d.headers[2],d.headers[3]+' (USD)',d.headers[4]+' (USD)',d.headers[5]]];
+  d.body.forEach(function(r){rows.push([r.name,r.sku,r.qty,Math.round(r.rev),Math.round(r.prof),r.mg+'%']);});
+  rows.push([t('rptTotal'),'',d.totals.qty,Math.round(d.totals.rev),Math.round(d.totals.prof),d.totals.mg+'%']);
+  var ws=XLSX.utils.aoa_to_sheet(rows);
+  ws['!cols']=[{wch:28},{wch:14},{wch:8},{wch:14},{wch:14},{wch:10}];
+  var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Analytics');
+  XLSX.writeFile(wb,'analytics_'+todayStr()+'.xlsx');
+}
+
+// ---- EXPORT PDF (Report) ----
+function exportReportPDF(){
+  if(!(window.jspdf&&window.jspdf.jsPDF)){showToast(lang==='uz'?'PDF kutubxonasi hali yuklanmoqda':'Библиотека PDF ещё загружается','err');return;}
+  var rows=getReportData();
+  if(!rows.length){showToast(t('nodata'),'err');return;}
+  var doc=new window.jspdf.jsPDF();
+  var title=(currentReportType==='sales'?t('salesreport'):t('purchasereport'));
+  doc.setFontSize(16);doc.text(getBusinessName()+' — '+title,14,18);
+  doc.setFontSize(10);doc.text(gel('rptFrom').value+' - '+gel('rptTo').value,14,26);
+  var body=rows.map(function(r){return[r.key,r.qty+' шт',fmtUsd(r.amt)];});
+  var totAmt=rows.reduce(function(a,r){return a+r.amt;},0);
+  var totQty=rows.reduce(function(a,r){return a+r.qty;},0);
+  body.push(['ИТОГО',totQty+' шт',fmtUsd(totAmt)]);
+  try{
+    runAutoTable(doc,{head:[[t('date'),t('qty2'),t('amount')]],body:body,startY:32,styles:{fontSize:9},headStyles:{fillColor:[0,122,255]}});
+  }catch(e){showToast('Export error: '+e.message,'err');return;}
+  doc.save('report_'+currentReportType+'_'+todayStr()+'.pdf');
+}
+
+// ---- EXPORT Excel (Report) ----
+function exportReportExcel(){
+  if(typeof XLSX==='undefined'){showToast(lang==='uz'?'Excel kutubxonasi hali yuklanmoqda':'Библиотека Excel ещё загружается','err');return;}
+  var rows=getReportData();
+  if(!rows.length){showToast(t('nodata'),'err');return;}
+  var header=[[t('date'),t('qty2'),t('amount')+' (USD)']];
+  var body=rows.map(function(r){return[r.key,r.qty,Math.round(r.amt)];});
+  var totAmt=rows.reduce(function(a,r){return a+r.amt;},0);
+  var totQty=rows.reduce(function(a,r){return a+r.qty;},0);
+  body.push(['ИТОГО',totQty,Math.round(totAmt)]);
+  var ws=XLSX.utils.aoa_to_sheet(header.concat(body));
+  var wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,(currentReportType==='sales'?'Sales':'Purchase'));
+  XLSX.writeFile(wb,'report_'+currentReportType+'_'+todayStr()+'.xlsx');
+}
+
+// ---- CONFETTI ----
+function launchConfetti(){var canvas=gel('confetti-canvas');canvas.width=window.innerWidth;canvas.height=window.innerHeight;canvas.style.display='block';var ctx=canvas.getContext('2d');var colors=['#007aff','#34c759','#ff9f0a','#ff3b30','#5856d6','#ffd700','#ff2d55'];var pieces=[];for(var i=0;i<140;i++){pieces.push({x:Math.random()*canvas.width,y:-20-Math.random()*canvas.height*0.4,vx:(Math.random()-0.5)*6,vy:Math.random()*5+2,color:colors[Math.floor(Math.random()*colors.length)],angle:Math.random()*Math.PI*2,spin:(Math.random()-0.5)*0.3,w:Math.random()*10+4,h:Math.random()*6+3,isCircle:Math.random()>0.6});}var frame=0;function draw(){ctx.clearRect(0,0,canvas.width,canvas.height);var alpha=Math.max(0,1-frame/80);pieces.forEach(function(p){ctx.save();ctx.globalAlpha=alpha;ctx.translate(p.x,p.y);ctx.rotate(p.angle);ctx.fillStyle=p.color;if(p.isCircle){ctx.beginPath();ctx.arc(0,0,p.w/2,0,Math.PI*2);ctx.fill();}else{ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);}ctx.restore();p.x+=p.vx;p.y+=p.vy;p.angle+=p.spin;p.vy+=0.15;});frame++;if(frame<90)requestAnimationFrame(draw);else{ctx.clearRect(0,0,canvas.width,canvas.height);canvas.style.display='none';}}draw();}
+
+// ===================================================================
+// GOOGLE SHEETS DATABASE LAYER
+// Access: Database config UI is restricted to 'support' role only.
+// All sync/push operations work silently for any logged-in user.
+// ===================================================================
+// ===================================================================
+// DATABASE CONFIG
+// ===================================================================
+// ⬇⬇⬇ TECH SUPPORT: Set the client's database URL here before deployment ⬇⬇⬇
+var DEFAULT_GS_URL = 'https://script.google.com/macros/s/AKfycbw5EWK6AsYghIo48odF-xh-V0jhbBweY2sqPXGTCkjTAH3GFTSXvoK44EZLuViwZRw8/exec';
+var DEFAULT_GS_TOKEN = '';
+// ⬆⬆⬆ Once set, the database works on ALL devices automatically ⬆⬆⬆
+// ===================================================================
+
+// ===================================================================
+// PLAN LIMITS (hidden from client — tech support sets before deploy)
+// ===================================================================
+// ⬇⬇⬇ ТАРИФНЫЙ ПЛАН: измените перед выдачей клиенту ⬇⬇⬇
+var PLAN_NAME       = 'standard';  // 'basic', 'standard', 'premium', 'unlimited'
+var PLAN_MAX_USERS  = 5;           // Макс. пользователей (не считая системного)
+var PLAN_MAX_STORES = 1;           // Макс. магазинов (для будущего мультифилиала)
+var PLAN_MAX_WH     = 1;           // Макс. складов (для будущего мультифилиала)
+// ⬆⬆⬆ Клиент не видит и не может изменить эти значения ⬆⬆⬆
+// ===================================================================
+var GS_URL_KEY='sklad_gs_url';
+var GS_TOKEN_KEY='sklad_gs_token';
+var GS_CACHE_KEY='sklad_cache';
+var GS_PENDING_KEY='sklad_pending';
+var GS_SYNC_TS_KEY='sklad_sync_ts';
+var gsConnected=false;
+var gsSyncing=false;
+
+// ---- DB CONFIG ACCESS (support role only) ----
+function openDbConfig(){
+  // Security: only support role can open this
+  if(!currentWorker||SUPPORT_ROLES.indexOf(currentWorker.role)===-1){
+    showLockScreen('Technical Support account required.');
+    return;
+  }
+  // Display the embedded URL (read-only — set in HTML code only)
+  var url=DEFAULT_GS_URL||'';
+  var disp=gel('gsUrlDisplay');
+  if(disp)disp.textContent=url||'(not set — edit DEFAULT_GS_URL in the HTML code)';
+  updateConnStatus();
+  gel('dbTestResult').style.display='none';
+  gel('dbConfigBg').classList.add('open');
+}
+
+// ---- TEST CONNECTION (uses embedded URL) ----
+function testGsConnection(){
+  var url=(localStorage.getItem(GS_URL_KEY)||DEFAULT_GS_URL||'').trim();
+  if(!url){showTestResult(false,'No URL set. Edit DEFAULT_GS_URL in the HTML code.');return;}
+  if(url.indexOf('/exec')===-1){url+=(url.charAt(url.length-1)==='/'?'exec':'/exec');}
+  var token=(localStorage.getItem(GS_TOKEN_KEY)||DEFAULT_GS_TOKEN||'').trim();
+  showTestResult('loading','Testing connection...');
+  // Use JSONP to test — same method as gsApiCall
+  var cbName='_skladTest_'+Date.now();
+  var timeout=setTimeout(function(){
+    delete window[cbName];
+    var s=document.getElementById(cbName);if(s)s.parentNode.removeChild(s);
+    showTestResult(false,'Connection Failed — Request timed out.\n\nPossible causes:\n1. URL is incorrect\n2. Apps Script is not deployed as Web App\n3. Access must be "Anyone" (not "Anyone with Google Account")\n4. You must create a NEW deployment after code changes\n5. Try opening URL directly in browser to verify');
+  },20000);
+  window[cbName]=function(data){
+    clearTimeout(timeout);
+    delete window[cbName];
+    var s=document.getElementById(cbName);if(s)s.parentNode.removeChild(s);
+    if(!data){showTestResult(false,'Empty response from server');return;}
+    if(data.error){showTestResult(false,'Server error: '+data.error);return;}
+    // Old script returns {status:...} without ok/data
+    if(data.status&&!data.ok){
+      showTestResult(false,'Server reachable but Apps Script needs update.\n\ndoGet must handle ?callback= parameter.\nPaste the latest script code and create a NEW deployment.');
+      return;
+    }
+    if(data.ok&&data.data){
+      var info=[];
+      if(data.data.products)info.push(data.data.products.length+' products');
+      if(data.data.movements)info.push(data.data.movements.length+' movements');
+      if(data.data.clients)info.push(data.data.clients.length+' clients');
+      if(data.data.workers)info.push(data.data.workers.length+' workers');
+      showTestResult(true,'Connected Successfully!\n'+info.join(' · '));
+    }else{
+      showTestResult(true,'Connected (empty database)');
+    }
+  };
+  var qs='?action=syncAll&payload='+encodeURIComponent('{}');
+  if(token)qs+='&token='+encodeURIComponent(token);
+  qs+='&callback='+encodeURIComponent(cbName)+'&_ts='+Date.now();
+  var script=document.createElement('script');
+  script.id=cbName;
+  script.src=url+qs;
+  script.onerror=function(){
+    clearTimeout(timeout);
+    delete window[cbName];
+    script.parentNode.removeChild(script);
+    showTestResult(false,'Connection Failed — Network error.\n\nThe URL could not be reached. Try:\n1. Open this URL in a new tab to verify it works:\n'+url+'\n2. If it shows JSON, create a NEW deployment\n3. Make sure access is set to "Anyone"');
+  };
+  document.head.appendChild(script);
+}
+
+function showTestResult(success,msg){
+  var el=gel('dbTestResult');
+  el.style.display='block';
+  el.style.whiteSpace='pre-line';
+  if(success==='loading'){
+    el.style.background='#eff6ff';el.style.color='#1d4ed8';
+  }else if(success){
+    el.style.background='#f0fdf4';el.style.color='#15803d';
+  }else{
+    el.style.background='#fef2f2';el.style.color='#991b1b';
+  }
+  el.textContent=(success==='loading'?'⏳ ':success?'✅ ':'❌ ')+msg;
+}
+
+// ---- CONNECTION STATUS UI ----
+function updateConnStatus(){
+  var dot=gel('connDot');
+  var txt=gel('connStatusText');
+  var lbl=gel('connStatusLabel');
+  if(!dot)return;
+  if(gsConnected){
+    var isEmbedded=!localStorage.getItem(GS_URL_KEY)&&DEFAULT_GS_URL;
+    dot.style.background='#34c759';
+    txt.textContent='Connected';
+    lbl.textContent=isEmbedded?'Embedded URL (auto)':'Google Sheets Active';
+  }else{
+    dot.style.background='#8e8e93';
+    txt.textContent='Not connected';
+    lbl.textContent='Local mode (no database)';
+  }
+}
+
+function setSyncDot(state){
+  var d=gel('syncDot');if(d)d.className='sync-dot '+state;
+}
+
+function showSyncBar(msg,duration){
+  var bar=gel('syncBar');if(!bar)return;
+  gel('syncBarText').textContent=msg;
+  bar.classList.add('show');
+  setTimeout(function(){bar.classList.remove('show');},duration||4000);
+}
+
+// ---- CORE API CALL ----
+// Uses JSONP (script tag injection) instead of fetch().
+// WHY: fetch() fails with "Failed to fetch" when:
+//   - HTML is opened from file:// protocol (double-clicking the file)
+//   - Apps Script 302 redirect loses CORS headers
+//   - Browser extensions block cross-origin fetch
+// Script tags bypass ALL of these issues — they work everywhere, always.
+// The Apps Script returns: callbackName({ok:true, data:...})
+// which executes as JavaScript and calls our callback function.
+var _gsCallbackId=0;
+function gsApiCall(action,params){
+  var url=localStorage.getItem(GS_URL_KEY)||DEFAULT_GS_URL||'';
+  var token=localStorage.getItem(GS_TOKEN_KEY)||DEFAULT_GS_TOKEN||'';
+  if(!url)return Promise.reject(new Error('No API URL configured'));
+  return new Promise(function(resolve,reject){
+    var cbName='_skladCb_'+(++_gsCallbackId)+'_'+Date.now();
+    var timeout=setTimeout(function(){
+      cleanup();
+      reject(new Error('Request timed out (30s). Check your internet connection and Apps Script URL.'));
+    },30000);
+    function cleanup(){
+      clearTimeout(timeout);
+      delete window[cbName];
+      var s=document.getElementById(cbName);
+      if(s)s.parentNode.removeChild(s);
+    }
+    // Global callback function
+    window[cbName]=function(data){
+      cleanup();
+      if(!data){reject(new Error('Empty response'));return;}
+      if(data.error){reject(new Error(data.error));return;}
+      resolve(data.data);
+    };
+    // Build URL
+    var qs='?action='+encodeURIComponent(action);
+    qs+='&payload='+encodeURIComponent(JSON.stringify(params||{}));
+    if(token)qs+='&token='+encodeURIComponent(token);
+    qs+='&callback='+encodeURIComponent(cbName);
+    qs+='&_ts='+Date.now();
+    // Inject script tag
+    var script=document.createElement('script');
+    script.id=cbName;
+    script.src=url+qs;
+    script.onerror=function(){
+      cleanup();
+      reject(new Error('Network error. Verify:\n1. URL ends with /exec\n2. Deploy → New deployment (not edit existing)\n3. Access: "Anyone"\n4. Internet connection is working'));
+    };
+    document.head.appendChild(script);
+  });
+}
+
+// ---- CACHE ----
+function cacheLoad(){try{var r=localStorage.getItem(GS_CACHE_KEY);return r?JSON.parse(r):null;}catch(e){return null;}}
+function cacheSave(){try{localStorage.setItem(GS_CACHE_KEY,JSON.stringify({products:products,movements:movements,clients:clients,workers:workers,stores:stores,warehouses:warehouses,suppliers:suppliers}));localStorage.setItem(GS_SYNC_TS_KEY,String(Date.now()));}catch(e){}}
+function cacheAge(){try{var ts=localStorage.getItem(GS_SYNC_TS_KEY);return ts?(Date.now()-parseInt(ts)):Infinity;}catch(e){return Infinity;}}
+
+// ---- PENDING OPS ----
+function addPendingOp(op){try{var p=getPendingOps();p.push(op);localStorage.setItem(GS_PENDING_KEY,JSON.stringify(p));}catch(e){}}
+function getPendingOps(){try{var r=localStorage.getItem(GS_PENDING_KEY);return r?JSON.parse(r):[];}catch(e){return [];}}
+function clearPendingOps(){try{localStorage.removeItem(GS_PENDING_KEY);}catch(e){}}
+
+// ---- FULL SYNC (with optional callbacks) ----
+function fullSync(onOk,onErr){
+  if(!gsConnected||gsSyncing)return;
+  gsSyncing=true;
+  setSyncDot('syncing');
+  var pend=getPendingOps();
+  var chain=pend.length>0?gsApiCall('batchWrite',{operations:pend}).then(function(){clearPendingOps();}):Promise.resolve();
+  chain
+    .then(function(){return gsApiCall('syncAll');})
+    .then(function(data){
+      if(data.products&&data.products.length>0){
+        products=data.products.map(function(p){
+          return{id:p.id,name:p.name||'',sku:p.sku||'',cat:p.category||p.cat||'Другое',cost:Number(p.cost)||0,price:Number(p.price)||0,qtyStore:Number(p.qtyStore)||0,qtyWh:Number(p.qtyWh)||0,photo:p.photo||'',desc:p.description||p.desc||''};
+        });
+        nextProdId=Math.max.apply(null,products.map(function(p){return p.id;}))+1;
+      }
+      if(data.movements&&data.movements.length>0){
+        movements=data.movements.map(function(m){
+          return{date:m.date?String(m.date).split('T')[0]:'',productId:Number(m.productId),type:m.type||'',qty:Number(m.qty)||0,salePrice:Number(m.salePrice)||0,clientId:m.clientId?Number(m.clientId):null,workerId:m.workerId?Number(m.workerId):null,note:m.note||'',fromStore:Number(m.fromStore)||0,fromWh:Number(m.fromWh)||0};
+        });
+      }
+      if(data.clients&&data.clients.length>0){
+        clients=data.clients.map(function(c){return{id:c.id,name:c.name||'',phone:c.phone||''};});
+        nextClientId=Math.max.apply(null,clients.map(function(c){return c.id;}))+1;
+      }
+      if(data.workers&&data.workers.length>0){
+        workers=data.workers.map(function(w){
+          var p=w.perms;try{if(typeof p==='string')p=JSON.parse(p);}catch(e){p=null;}
+          var si=w.storeIds;try{if(typeof si==='string')si=si?JSON.parse(si):[];}catch(e){si=[];}
+          var wi=w.whIds;try{if(typeof wi==='string')wi=wi?JSON.parse(wi):[];}catch(e){wi=[];}
+          return{id:w.id,name:w.name||'',role:w.role||'other',pin:String(w.pin||''),perms:p||defaultPerms(w.role||'other'),storeIds:si||[],whIds:wi||[],tgChatId:w.tgChatId?String(w.tgChatId):''};
+        });
+        // Safeguard: ensure a hidden system (support) user always exists for tech access
+        if(!workers.some(function(w){return isSystemUser(w);})){
+          workers.push({id:9999,name:'Tech Support',role:'support',pin:'0000',perms:defaultPerms('support')});
+        }
+        nextWorkerId=Math.max.apply(null,workers.map(function(w){return w.id;}))+1;
+      }
+      if(data.stores&&data.stores.length>0){
+        stores=data.stores.map(function(s){return{id:Number(s.id),name:s.name||'',address:s.address||'',phone:s.phone||'',managerId:s.managerId?Number(s.managerId):null,status:s.status||'active',createdAt:s.createdAt||''};});
+        nextStoreId=Math.max.apply(null,stores.map(function(s){return s.id;}))+1;
+      }
+      if(data.warehouses&&data.warehouses.length>0){
+        warehouses=data.warehouses.map(function(w){return{id:Number(w.id),name:w.name||'',address:w.address||'',managerId:w.managerId?Number(w.managerId):null,status:w.status||'active',createdAt:w.createdAt||''};});
+        nextWarehouseId=Math.max.apply(null,warehouses.map(function(w){return w.id;}))+1;
+      }
+      if(data.suppliers&&data.suppliers.length>0){
+        suppliers=data.suppliers.map(function(s){return{id:Number(s.id),name:s.name||'',phone:s.phone||'',contact:s.contact||''};});
+        nextSupplierId=Math.max.apply(null,suppliers.map(function(s){return s.id;}))+1;
+      }
+      ensureDefaultObjects();
+      if(data.settings){
+        if(data.settings.currency)currency=data.settings.currency;
+        if(data.settings.exchangeRate)exchangeRate=parseFloat(data.settings.exchangeRate)||12700;
+        if(data.settings.language){lang=data.settings.language;applyLang();}
+        if(data.settings.businessName){businessName=data.settings.businessName;applyBizName();var bi=gel('setBizName');if(bi)bi.value=businessName;}
+        if(data.settings.businessType){businessType=data.settings.businessType;loadBizType();}
+        if(data.settings.businessName){companyName=data.settings.businessName;}
+        if(typeof data.settings.tgRestrictAccess!=='undefined')tgRestrictAccess=(String(data.settings.tgRestrictAccess)==='1'||data.settings.tgRestrictAccess===true);
+        applyBizName();
+      }
+      cacheSave();renderAll();setSyncDot('idle');
+      tryTelegramAutoLogin();
+      if(onOk)onOk();
+    })
+    .catch(function(err){
+      console.error('Sync error:',err);
+      setSyncDot('error');
+      showSyncBar('Sync error: '+err.message,6000);
+      if(onErr)onErr(err.message);
+    })
+    .finally(function(){gsSyncing=false;});
+}
+
+function forceSync(){
+  if(!gsConnected){showToast(lang==='uz'?'Baza ulanmagan':'База данных не подключена','err');return;}
+  fullSync(function(){showSyncBar('✅ Sync complete');},function(e){showSyncBar('❌ '+e,6000);});
+}
+
+// ---- PUSH (non-blocking write to Google Sheets) ----
+function gsPush(action,params){
+  if(!gsConnected)return;
+  gsApiCall(action,params).catch(function(err){
+    addPendingOp({action:action,params:params});
+  });
+}
+
+function renderAll(){
+  var page=document.querySelector('.page.active');
+  if(!page)return;
+  if(page.id==='dashboard')renderDashboard();
+  else if(page.id==='products'){renderCatFilter();renderProductList();}
+  else if(page.id==='stock')renderStock();
+  else if(page.id==='analytics')renderAnalyticsPage();
+}
+
+
+// ---- SPLASH SCREEN ----
+function showSplash(){
+  var el=gel('splashScreen');if(!el)return;
+  try{gel('splashGreeting').textContent=getGreeting();}catch(e){}
+  try{gel('splashName').textContent=getBusinessName();}catch(e){}
+  // Primary dismiss after 2.5s
+  setTimeout(function(){try{el.classList.add('hide');setTimeout(function(){try{el.classList.add('gone');}catch(e){}},800);}catch(e){el.style.display='none';}},2500);
+  // Failsafe: force remove after 5s no matter what
+  setTimeout(function(){try{el.style.display='none';el.classList.add('gone');}catch(e){}},5000);
+}
+
+// ---- BUSINESS NAME ----
+function saveBizName(){
+  businessName=(gel('setBizName').value||'').trim();
+  try{localStorage.setItem('sklad_bizname',businessName);}catch(e){}
+  applyBizName();
+  gsPush('saveSetting',{key:'businessName',value:businessName});
+}
+function applyBizName(){
+  var name=getBusinessName();
+  var sub=gel('hSubtitle');if(sub)sub.textContent=name;
+  document.title=name+' — Sklad.io';
+}
+function loadBizName(){
+  try{businessName=localStorage.getItem('sklad_bizname')||'';}catch(e){}
+  var inp=gel('setBizName');if(inp)inp.value=businessName;
+  applyBizName();
+  loadBizType();
+}
+// ---- BUSINESS TYPE ----
+function saveBizType(){
+  var sel=gel('setBizType').value;
+  if(sel==='custom'){
+    gel('bizTypeCustomRow').style.display='block';
+    businessType='custom:'+(gel('setBizTypeCustom').value||'').trim();
+  }else{
+    gel('bizTypeCustomRow').style.display='none';
+    businessType=sel;
+  }
+  try{localStorage.setItem('sklad_biztype',businessType);}catch(e){}
+  gsPush('saveSetting',{key:'businessType',value:businessType});
+}
+function loadBizType(){
+  try{businessType=localStorage.getItem('sklad_biztype')||'electronics';}catch(e){}
+  var sel=gel('setBizType'),cust=gel('setBizTypeCustom'),custRow=gel('bizTypeCustomRow');
+  if(!sel)return;
+  if(businessType.indexOf('custom:')===0){
+    sel.value='custom';
+    if(cust)cust.value=businessType.slice(7);
+    if(custRow)custRow.style.display='block';
+  }else{
+    sel.value=businessType||'electronics';
+    if(custRow)custRow.style.display='none';
+  }
+}
+
+// ---- LOAD CONFIG ON STARTUP ----
+function gsLoadConfig(){
+  try{
+    var url=localStorage.getItem(GS_URL_KEY)||DEFAULT_GS_URL||'';
+    if(url){gsConnected=true;}
+  }catch(e){
+    if(DEFAULT_GS_URL){gsConnected=true;}
+  }
+}
+
+// ---- INIT ----
+try{
+initTelegram();
+// Long-press (1.5s) on logo → hidden system access for tech support
+(function(){
+  var logo=gel('appLogo');if(!logo)return;
+  var timer=null;
+  function start(){timer=setTimeout(openSysAccess,1500);}
+  function cancel(){if(timer)clearTimeout(timer);}
+  logo.addEventListener('mousedown',start);
+  logo.addEventListener('touchstart',start,{passive:true});
+  logo.addEventListener('mouseup',cancel);
+  logo.addEventListener('mouseleave',cancel);
+  logo.addEventListener('touchend',cancel);
+  logo.style.userSelect='none';logo.style.cursor='default';
+})();
+gsLoadConfig();
+loadBizName();
+if(gsConnected){
+  var cached=cacheLoad();
+  if(cached){
+    if(cached.products&&cached.products.length)products=cached.products;
+    if(cached.movements&&cached.movements.length)movements=cached.movements;
+    if(cached.clients&&cached.clients.length)clients=cached.clients;
+    if(cached.workers&&cached.workers.length)workers=cached.workers;
+    if(cached.stores&&cached.stores.length)stores=cached.stores;
+    if(cached.warehouses&&cached.warehouses.length)warehouses=cached.warehouses;
+    if(cached.suppliers&&cached.suppliers.length)suppliers=cached.suppliers;
+    nextProdId=Math.max.apply(null,products.map(function(p){return p.id;}).concat([0]))+1;
+    nextClientId=Math.max.apply(null,clients.map(function(c){return c.id;}).concat([0]))+1;
+    nextWorkerId=Math.max.apply(null,workers.map(function(w){return w.id;}).concat([0]))+1;
+    nextStoreId=Math.max.apply(null,stores.map(function(s){return s.id;}).concat([0]))+1;
+    nextWarehouseId=Math.max.apply(null,warehouses.map(function(w){return w.id;}).concat([0]))+1;
+    nextSupplierId=Math.max.apply(null,suppliers.map(function(s){return s.id;}).concat([0]))+1;
+  }
+  updateConnStatus();
+  setSyncDot('syncing');
+}else{
+  setSyncDot('offline');
+}
+applyLang();
+applyBizName();
+ensureDefaultObjects();
+try{tgRestrictAccess=localStorage.getItem('sklad_tg_restrict')==='1';}catch(e){}
+renderDashboard();
+renderCatFilter();
+closeAllSheets();
+updateConnStatus();
+updateNav();
+tryTelegramAutoLogin();
+}catch(e){console.error('Init error:',e);}
+document.querySelectorAll('input,textarea').forEach(function(el){el.setAttribute('autocomplete','off');el.setAttribute('autocorrect','off');el.setAttribute('autocapitalize','off');el.setAttribute('spellcheck','false');});
+// Splash is self-dismissing via its own inline script
+if(gsConnected){setTimeout(function(){fullSync();},800);}
+setInterval(function(){if(gsConnected)fullSync();},5*60*1000);
+window.addEventListener('focus',function(){if(gsConnected&&cacheAge()>2*60*1000)fullSync();});
+</script>
+</body>
+</html>
